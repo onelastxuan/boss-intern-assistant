@@ -231,3 +231,18 @@ button.primary{background:#08776e}
 #topReasons{color:#795027}
 #config-form .unknown{display:flex;gap:6px;align-items:center;flex-direction:row}
 #skipUnknown{width:auto}
+
+.cityHead,.cityCards,#cityOptions,.cityTools,.cityEntry{display:flex;align-items:center;gap:6px}
+.cityHead{margin:12px 0 7px}.cityHead strong{margin-right:auto}
+#cityInfo{font-size:11px;color:#506272}.cityHead button,.cityEntry button{flex:none;background:transparent;color:#08776e;padding:4px}
+.cityCards,#cityOptions{flex-wrap:wrap;max-height:132px;overflow:auto}
+.cityCard{display:flex;align-items:center;border:1px solid #a7dad3;background:#ecfaf7;border-radius:9px}
+.cityCard button,.cityAdd,.cityOption{flex:none;padding:7px 10px;background:transparent;color:#08655f;font-size:13px}
+.cityName{font-weight:600}.cityCard .cityDelete{padding:3px 8px;font-size:17px;color:#47817c}
+.cityDelete:hover{color:#a92525;background:#ffe7e7}.cityName:hover,.cityOption:hover,.cityAdd:hover{background:#cff3eb}
+.cityAdd{border:1px dashed #609f98;border-radius:9px}
+#cityPicker{background:white;border:1px solid #d9e6e4;border-radius:10px;padding:9px;margin-top:8px}
+#cityFilter{margin:0;min-width:0;flex:1}#cityOptions{margin-top:8px;font-size:12px;color:#52636a}
+.cityOption{background:#f1f6f6;padding:5px 8px}
+.cityTools{margin-top:8px}.cityTools button{white-space:nowrap}
+#cityAll:disabled{background:#bacbc9;cursor:default}

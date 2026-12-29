@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "求职工作台 · 国内模型版",
+  "version": "1.2.0",
+  "description": "外企在华实习、BOSS 沟通、简历邮件与可选模型筛选",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab",
+    "nativeMessaging"
+  ],
+  "host_permissions": [
+    "https://*.myworkdayjobs.com/*",
+    "https://*.myworkdaysite.com/*",
+    "https://jobs.smartrecruiters.com/*",
+    "https://careers.smartrecruiters.com/*",
+    "https://api.smartrecruiters.com/*",
+    "https://www.nowcoder.com/jobs/*",
+    "https://open.shixiseng.com/*",
+    "https://job-boards.greenhouse.io/*",
+    "https://jobs.lever.co/*",
+    "https://boards-api.greenhouse.io/*",
+    "https://api.lever.co/*",
+    "https://www.zhipin.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.myworkdayjobs.com/*",
+        "https://*.myworkdaysite.com/*",
+        "https://jobs.smartrecruiters.com/*",
+        "https://www.nowcoder.com/jobs/*",
+        "https://job-boards.greenhouse.io/*",
+        "https://jobs.lever.co/*"
+      ],
+      "js": [
+        "sources.js",
+        "automatic.js",
+        "next.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.zhipin.com/web/geek/job*"
+      ],
+      "js": [
+        "src/shared/selectors.js",
+        "src/shared/intern.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "BOSS直聘自动投递助手",
+    "default_popup": "src/popup/popup.html"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "options_page": "index.html"
+}

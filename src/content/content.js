@@ -425,6 +425,23 @@
     pending=true;
     setTimeout(()=>{pending=false;filterList()},180);
   }
+  chrome.runtime.sendMessage({type:'BA_CITY_READY'}).then(async job=>{
+    if(!job?.token)return
+    let reason='本页已在运行',count=0
+    if(!state.running){
+      const target=new URL(job.url),here=new URL(location.href)
+      if(here.pathname!==target.pathname||[...target.searchParams].some(([k,v])=>here.searchParams.get(k)!==v))reason='城市条件已变化'
+      else if(/安全验证|验证码|操作频繁|访问过于频繁|达到上限|登录后查看/.test(document.body.innerText))reason='请检查平台提示'
+      else{
+        await runAutomation(job.config)
+        reason=state.summary;count=state.appliedCount
+        if(/安全验证|验证码|操作频繁|访问过于频繁|达到上限|登录后查看/.test(document.body.innerText))reason='请检查平台提示'
+        else if(reason==='没有识别到职位卡片'&&(/暂无相关职位|暂无符合条件|没有找到相关职位|暂时没有符合/.test(document.body.innerText)||
+          (getJobCards().length>0&&getJobCards().every(card=>card.hasAttribute('data-boss-intern-skip')))))reason='已确认无职位'
+      }
+    }
+    await chrome.runtime.sendMessage({type:'BA_CITY_DONE',token:job.token,count,reason})
+  }).catch(()=>{})
   new MutationObserver(scheduleList).observe(document.body,{childList:true,subtree:true,characterData:true});
   window.addEventListener('popstate',scheduleList);
   scheduleList();

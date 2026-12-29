@@ -43,7 +43,7 @@ function readConfigFromForm() {
     activityLimit:document.getElementById('activityLimit').value,
     skipUnknown:document.getElementById('skipUnknown').checked,
     dailyCap:Number(document.getElementById('dailyCap').value)||100,
-    matchRevision: 2, rulesVersion: 7, query: document.getElementById("query").value,
+    matchRevision: 2, rulesVersion: 7, cities:savedCities.slice(), query: document.getElementById("query").value,
     keywords: splitList(els.keywords.value),
     excludeKeywords: splitList(els.excludeKeywords.value),
     excludeCompanies: splitList(els.excludeCompanies.value),
@@ -60,6 +60,7 @@ function readConfigFromForm() {
 }
 
 function writeConfigToForm(config) {
+  setCities(config.cities??initialCities);
   document.getElementById('activityLimit').value=config.activityLimit??'3';
   document.getElementById('skipUnknown').checked=config.skipUnknown===true;
   document.getElementById('dailyCap').value=config.dailyCap??100;
@@ -184,6 +185,7 @@ async function init() {
     const r=await chrome.tabs.sendMessage(tab.id,{type:'BA_SCAN',config}).catch(()=>null);
     if(!r?.ok)alert('请先停止当前任务或刷新 BOSS 职位页面');
   };
+  initCities();
   await loadSavedConfig();
   savedDay=(await chrome.storage.local.get('ba_daily')).ba_daily;
   drawDaily();
@@ -214,7 +216,7 @@ async function init() {
       if(data.bossPreset!==1||!cfg)throw Error();
       cfg.activityLimit??='3';cfg.skipUnknown??=false;cfg.dailyCap??=100;
       if(!['all','0','1','2','3'].includes(cfg.activityLimit)||!Number.isInteger(cfg.dailyCap)||cfg.dailyCap<1||cfg.dailyCap>200)throw Error();
-      cfg.degree='';cfg.excludeUnfunded=true;
+      cfg.cities=validCities(cfg.cities===undefined?savedCities:cfg.cities);cfg.degree='';cfg.excludeUnfunded=true;
       for(const [k,v] of Object.entries(readConfigFromForm())){
         if(Array.isArray(v)?!Array.isArray(cfg[k])||cfg[k].some(w=>typeof w!=='string'):typeof cfg[k]!==typeof v)throw Error();
         if(typeof v==='number'&&(!Number.isFinite(cfg[k])||cfg[k]<0))throw Error();
@@ -223,13 +225,7 @@ async function init() {
       writeConfigToForm(cfg);drawDaily();await saveConfig(readConfigFromForm());alert('已导入，请核对条件后预览。');
     }catch{alert('配置无效，请选择本插件导出的 JSON 文件。')}
   };
-  for(const [id,city] of [['here',''],['sh','上海'],['bj','北京']]){
-    document.getElementById(id).onclick=async()=>{
-      const cfg=readConfigFromForm();await saveConfig(cfg);
-      const selected=city;
-      await chrome.tabs.create({url:InternRules.url(selected,cfg.query)});
-    }
-  }
+  document.getElementById('here').onclick=()=>searchCities(['']);
   document.getElementById('preset').onclick=async()=>{
     els.keywords.value=InternRules.defaults.keywords.join(', ');
     els.excludeKeywords.value=[...new Set([...InternRules.defaults.excludeKeywords,...splitList(els.excludeKeywords.value)])].join(', ');

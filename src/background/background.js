@@ -33,3 +33,5 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   }
   return false;
 });
+
+importScripts(...['src/shared/intern.js','src/popup/cities.js','src/background/city-run.js'].map(p=>chrome.runtime.getURL(p)))
