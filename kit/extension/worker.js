@@ -1,4 +1,12 @@
 importScripts('src/background/background.js')
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m.type!=='BOSS_LOCAL'||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
+ const keys=m.op==='get'?[m.key]:Object.keys(m.data||{})
+ if(!keys.length||!keys.every(k=>['internBatch200','ba_daily','ba_last_report'].includes(k)))return
+ const p=m.op==='get'?chrome.storage.local.get(m.key):chrome.storage.local.set(m.data)
+ p.then(value=>reply({ok:true,value}),()=>reply({ok:false}))
+ return true
+})
 chrome.action.onClicked.addListener(async()=>{
  const url=chrome.runtime.getURL('index.html')
  const t=(await chrome.tabs.query({})).find(t=>t.url===url)

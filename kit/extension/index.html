@@ -6,14 +6,18 @@
 <style>
 #hub{margin:14px auto;max-width:1360px;padding:20px;background:white;border:1px solid #d8e4e1;border-radius:14px;color:#153b38}#hub summary{cursor:pointer;font-weight:700;padding:10px 0}#hub input,#hub textarea,#hub select{display:inline-block;width:auto;max-width:100%;margin:4px;padding:7px}#hub textarea{width:96%}#hub button{margin:4px;padding:8px 14px}#hub output{display:block;white-space:pre-line;color:#096152;padding:8px}
 </style>
-<div id="hub"><b>求职工作台　/　简历与渠道</b>
+<div id="hub"><b id="editionTitle">求职工作台</b>
+<div id="channels"><select id="network"><option value="auto">自动检测</option><option value="cn">仅国内</option><option value="global">全部渠道</option></select>
+<button id="probe">检测招聘源</button><span id="networkState" role="status"></span></div>
+<div id="links"></div><small id="helpMode"></small>
+<script src="edition.js"></script><script src="channels.js"></script>
 <details open><summary>01　导入简历</summary>
 <select id="slotType"><option value="data">数据分析</option><option value="dev">开发</option><option value="product">产品</option></select>
 <input id="resumePDF" type="file" accept=".pdf"><button id="readPdf">解析并保存 PDF</button>
 <small>单份简历可用于全部方向。核对左侧姓名、英文名、电话和邮箱。扫描件需手填。下方摘要可编辑。</small>
 <textarea id="bio" rows="3" placeholder="面向招聘方的个人介绍，核对后再使用"></textarea>
 <button id="useBoss">保存 BOSS 话术草稿</button><button id="openBoss">打开 BOSS 职位页</button><small>在职位页点击扩展图标启动沟通，批量沟通使用平台默认招呼，不自动发送话术草稿或 PDF。</small></details>
-<details><summary>02　国内模型筛选 · 可选</summary>
+<details><summary>02　模型筛选 · 可选</summary>
 <select id="provider"><option>DeepSeek</option><option>千问</option><option>自定义兼容接口</option></select>
 <input id="apiRoot" size="45" placeholder="API 根地址，含 /v1"><input id="modelName" placeholder="模型 ID"><input type="password" autocomplete="off" id="apiSecret" placeholder="密钥仅本次浏览器会话">
 <textarea id="goal" rows="2" placeholder="学历、毕业时间、岗位方向和城市等筛选条件"></textarea>

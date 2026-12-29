@@ -4,6 +4,10 @@ function hubAction(id,fn){
 }
 const val=id=>$(id).value.trim()
 const presets=[['https://api.deepseek.com/v1','deepseek-chat'],['https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-plus'],['','']]
+for(const [name,url,id] of modelChoices){
+ $('provider').add(new Option(name,name))
+ presets.push([url,id])
+}
 $('provider').onchange=()=>{[$('apiRoot').value,$('modelName').value]=presets[$('provider').selectedIndex];$('apiSecret').value=''}
 $('apiRoot').oninput=()=>{$('apiSecret').value=''}
 $('provider').onchange()
@@ -21,8 +25,8 @@ deskReady.then(async()=>{
  await restoreSlot()
  if(modelSettings){
   const [i,root,model]=modelSettings
-  $('provider').selectedIndex=i;$('apiRoot').value=root;$('modelName').value=model
-  $('apiSecret').value=(await chrome.storage.session.get('modelAuth')).modelAuth?.[root]||''
+  $('provider').selectedIndex=presets[i]?.[0]===root?i:2;$('apiRoot').value=root;$('modelName').value=model
+  if(val('apiRoot')===root)$('apiSecret').value=(await chrome.storage.session.get('modelAuth')).modelAuth?.[root]||''
  }
  $('goal').value=goal||''
 })

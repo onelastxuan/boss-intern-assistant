@@ -319,7 +319,8 @@ async function scan(next,onlyNewSites=false){
   }
  }
  try{
-  for(const [key,site] of [['gh','Greenhouse'],['lv','Lever']]){
+  const overseas=await useOverseas();
+  if(overseas)for(const [key,site] of [['gh','Greenhouse'],['lv','Lever']]){
    for(const c of new Set($(key).value.trim().split(/[,，\s]+/).filter(Boolean))){
     const name=site+' · '+c
     track(name,async()=>{
@@ -331,8 +332,8 @@ async function scan(next,onlyNewSites=false){
     })
    }
   }
-  if(!onlyNewSites){
-  for(const c of new Set($('companies').value.split(/[,，\s]+/).filter(Boolean))){
+  if(!onlyNewSites||!overseas){
+  if(overseas)for(const c of new Set($('companies').value.split(/[,，\s]+/).filter(Boolean))){
    const n='SmartRecruiters · '+c
    track(n,()=>pages(n,'sr:'+c,100,o=>sr(c,o)))
   }
@@ -349,7 +350,7 @@ async function scan(next,onlyNewSites=false){
   })
   try{
    const opened=[]
-   await wdOpen(false,opened).catch(e=>update('Workday',e.message))
+   if(overseas)await wdOpen(false,opened).catch(e=>update('Workday',e.message))
    const tabs=await chrome.tabs.query({})
    const ncURL='https://www.nowcoder.com/jobs/intern/center'
    if(!tabs.some(t=>(t.pendingUrl||t.url||'').startsWith(ncURL))){
@@ -361,6 +362,7 @@ async function scan(next,onlyNewSites=false){
    let n=0,w=0
    for(const t of tabs){
     const u=t.pendingUrl||t.url
+    if(!overseas&&!u?.startsWith(ncURL))continue
     if(!allowed(u)||/\/job\/|\/jobs\/detail\/|\/apply|\/login/i.test(u))continue
     if(!isWD(u)&&!u.includes('careers.smartrecruiters.com')&&!u.includes('/jobs/intern/center'))continue
     const base=new URL(u)
@@ -386,7 +388,7 @@ async function scan(next,onlyNewSites=false){
      }
     })
    }
-   if(!w&&!notes.has('Workday'))update('Workday','未找到职位列表，打开搜索页后重试')
+   if(overseas&&!w&&!notes.has('Workday'))update('Workday','未找到职位列表，打开搜索页后重试')
   }catch(e){update('标签页',e.message)}
   }
   await Promise.all(tasks)
