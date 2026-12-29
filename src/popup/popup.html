@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>BOSS直聘自动投递助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header>
+    <h1>多城市实习筛选 · 0.6.1</h1>
+    <p class="subtitle">登录 BOSS 直聘后，在职位搜索页打开本插件</p>
+  </header>
+
+  <main>
+    <section id="not-on-page-hint" class="hint hidden">
+      ⚠️ 请先在浏览器中打开
+      <a href="https://www.zhipin.com/web/geek/job" target="_blank" rel="noopener">BOSS直聘职位搜索页</a>
+      并登录，再点击"开始投递"。
+    </section>
+
+    <section id="dashboard">
+      <strong>今日沟通</strong> <small>北京时间 · 仅本插件</small>
+      <div class="metrics"><span>已尝试<b id="tries">0</b></span><span>已确认<b id="successes">0</b></span><span>待核对<b id="pending">0</b></span><span>剩余额度<b id="quota">—</b></span></div>
+      <progress id="usage" value="0" max="100"></progress>
+      <div id="activityBreakdown">本次活跃度 · 暂无符合基本条件的职位</div>
+      <div id="topReasons"></div>
+    </section>
+    <form id="config-form">
+      <div class="row">
+        <label>招聘者活跃度<select id="activityLimit">
+          <option value="all">不限</option><option value="0">仅在线</option><option value="1">今日内</option><option value="2">近 3 天</option><option value="3" selected>近 7 天</option>
+        </select></label>
+        <label>每日尝试上限<input type="number" id="dailyCap" min="1" max="200" value="100" required></label>
+      </div>
+      <label class="unknown"><input type="checkbox" id="skipUnknown"> 筛选时跳过活跃度未知的招聘者</label>
+      <p>默认保留未知。预览不占额度，未收到回执的尝试计入待核对。暂停后请保留原职位页。</p>
+
+      <b>学历不限 · 排除未融资　·　实习　·　互联网 / 人工智能 / 大数据　·　500 人以上</b>
+      <label>站内搜索词（一次搜索一个方向）<input id="query" type="text" value="数据分析" /></label>
+      <div class="actions"><button type="button" class="primary" id="here">一键配置并搜索</button><button type="button" id="exportConfig">导出配置</button><button type="button" id="importConfig">导入配置</button><input hidden type="file" id="configFile" accept=".json"></div><div class="actions"><button type="button" class="primary" id="sh">搜索上海</button><button type="button" class="primary" id="bj">搜索北京</button></div>
+      <p>一键配置不指定城市，请在 BOSS 手选。列表左下角可切换仅看实习或显示全部。确认页面条件后再预览。商汤 AI 研究岗允许缺少行业和规模。</p>
+      <label>岗位关键词（逗号或换行分隔）
+      <textarea rows="5" id="keywords" placeholder="留空可预筛全部职位，自动投递至少填一个词"></textarea></label>
+      <p>仅职位名称含 HR、招聘、销售、BD 等时拦截，正文不查排除词。下方可追加排除项。</p>
+      <button type="button" id="preset">恢复短关键词</button>
+      <label>
+        职位名称排除词（仅匹配标题）
+        <input type="text" id="excludeKeywords" placeholder="例如：外包, 销售" />
+      </label>
+
+      <label>
+        排除公司（命中任意一个则跳过）
+        <input type="text" id="excludeCompanies" placeholder="例如：某某外包公司" />
+      </label>
+
+      <div class="row">
+        <label>
+          最低日薪（元/天）
+          <input type="number" id="salaryMin" min="0" placeholder="例如 200" />
+        </label>
+        <label>
+          最高日薪（元/天）
+          <input type="number" id="salaryMax" min="0" placeholder="例如 400" />
+        </label>
+      </div>
+
+      <p>留空不限。日薪区间有交集即可，开启后跳过无法识别日薪的岗位。仅影响预览和投递。</p><div hidden><p class="section-title">以下三项会在任务开始时自动应用到 BOSS 搜索页的原生筛选器上（选"不限"则不调整）：</p>
+
+      <div class="row">
+        <label>
+          求职类型
+          <select id="jobType">
+            <option value="">不限</option>
+            <option value="全职">全职</option>
+            <option value="兼职">兼职</option>
+            <option value="实习">实习</option>
+          </select>
+        </label>
+        <label>
+          工作经验
+          <select id="experience">
+            <option value="">不限</option>
+            <option value="应届生">应届生</option>
+            <option value="1年以内">1年以内</option>
+            <option value="1-3年">1-3年</option>
+            <option value="3-5年">3-5年</option>
+            <option value="5-10年">5-10年</option>
+            <option value="10年以上">10年以上</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        学历要求
+        <select id="degree">
+          <option value="">不限</option>
+          <option value="初中及以下">初中及以下</option>
+          <option value="中专/中技">中专/中技</option>
+          <option value="高中">高中</option>
+          <option value="大专">大专</option>
+          <option value="本科">本科</option>
+          <option value="硕士">硕士</option>
+          <option value="博士">博士</option>
+        </select>
+      </label>
+
+      <label>
+        打招呼话术
+        <textarea id="greeting" rows="4" placeholder="您好，我对这个岗位很感兴趣..."></textarea>
+      </label></div>
+
+      <div class="row">
+        <label>
+          单次最多投递数
+          <input type="number" id="maxApplications" min="1" max="200" value="20" />
+        </label>
+        <label>
+          单个操作间隔 (秒)
+          <span class="delay-inputs">
+            <input type="number" id="minDelay" min="1" value="3" /> ~
+            <input type="number" id="maxDelay" min="1" value="8" />
+          </span>
+        </label>
+      </div>
+
+      <div id="outcome" role="status"></div><p class="notice">自动下滑筛选最多 300 个不同职位，点击符合条件的立即沟通，使用平台默认招呼，不附 PDF。无回执会停止。每次开始重新计数，最多尝试 200 次。历史岗位仍会跳过。</p>
+
+      <div class="actions"><button type="button" class="primary" id="scan" disabled>仅预览筛选结果（不沟通）</button></div>
+      <button type="button" id="exportReport">导出当前或最近一次筛选 CSV</button><details id="results"><summary>查看本页探索结果 · <span id="found">0</span> / 300</summary><div id="jobs"></div></details>
+      <div class="actions">
+        <button type="button" id="start-btn" class="primary">筛选并立即沟通</button>
+        <button type="button" id="pause" disabled>暂停</button>
+        <button type="button" id="stop-btn" class="danger" disabled>停止</button>
+      </div>
+    </form>
+
+    <section class="status"><div class="status-line"><span>本次剩余 <strong id="remaining">—</strong></span><button type="button" id="reset" disabled>重置本次统计</button></div>
+      <div class="status-line">
+        <span id="status-badge" class="badge idle">未运行</span>
+        <span>已沟通 <strong id="applied-count">0</strong></span>
+        <span>已跳过 <strong id="skipped-count">0</strong></span>
+        <span>异常 <strong id="error-count">0</strong></span>
+      </div>
+      <div id="log-panel" class="log-panel"></div>
+    </section>
+  </main>
+
+  <script src="../shared/intern.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

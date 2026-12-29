@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "多城市实习 · BOSS 筛选助手",
+  "version": "0.6.1",
+  "description": "多城市互联网实习筛选 · 本地规则、详情复核与沟通",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://www.zhipin.com/*"
+  ],
+  "background": {
+    "service_worker": "src/background/background.js"
+  },
+  "action": {
+    "default_title": "BOSS直聘自动投递助手",
+    "default_popup": "src/popup/popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.zhipin.com/web/geek/job*"
+      ],
+      "js": [
+        "src/shared/selectors.js",
+        "src/shared/intern.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
