@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!localStorage.getItem('guideSeen')){
   const guide=document.createElement('section')
   guide.style.cssText='background:#e5f6f1;padding:12px;border-radius:10px;margin:12px 0'
-  guide.textContent='首次使用建议先在 BOSS 登录，选好城市后仅预览。简历、模型和邮件均为可选项。'
+  guide.textContent='第一次使用？先选实习或全职，再选上方渠道。投外企可先到「简历 / API / 邮件」导入 PDF。只用 BOSS 无需配置 API。'
   const ok=document.createElement('button');ok.textContent='知道了'
   ok.onclick=()=>{guide.remove();localStorage.setItem('guideSeen','1')}
   guide.append(ok);links.before(guide)

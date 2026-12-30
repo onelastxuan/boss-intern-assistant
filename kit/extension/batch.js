@@ -38,9 +38,10 @@ async function startBatch(lock,boss=null){
  const p=values(),contact=Object.fromEntries(fields.map(k=>[k,p[k]]))
  if(!p.email||!(p.full||p.first&&p.last))throw Error('请填写姓名和邮箱')
  const saved=await chrome.storage.local.get(null)
+ const index=globalThis.Tracker?.index(Tracker.records(saved))
  const items=visible().filter(j=>selected.has(j.id)).map(j=>{
   const cv=cvFor(j),id=j.id
-  const skip=!jobLink(j.url)||j.ref?'暂不支持自动提交':done.has(id)||saved['log:'+id]||saved['receipt:'+id]?'已有记录':!hasCV(cv)?'缺少简历':''
+  const skip=index&&Tracker.duplicate(index,j)?'跨渠道重复，已跳过':!jobLink(j.url)||j.ref?'暂不支持自动提交':done.has(id)||saved['log:'+id]||saved['receipt:'+id]?'已有记录':!hasCV(cv)?'缺少简历':''
   return {id,cv,contact,homeCity:p.homeCity,url:j.url,title:j.title,skip,label:[j.company,j.title,j.city,skip||saved['filename:'+cv]||cvs[cv]?.[0]].join(' · ')}
  })
  if(!items.length)throw Error('请先勾选岗位或全选筛选结果')

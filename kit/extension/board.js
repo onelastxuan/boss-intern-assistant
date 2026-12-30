@@ -10,9 +10,10 @@ const showError=e=>statusText(e.message||String(e))
 const action=(id,fn)=>$(id).onclick=()=>Promise.resolve().then(fn).catch(showError)
 const el=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
 function btn(label,fn){const n=el('button',label);n.onclick=async()=>{n.disabled=true;try{await fn()}catch(e){showError(e)}finally{n.disabled=false}};return n}
+const ratings=new Map()
 function visible(){
  const f=values()
- return [...jobs.values()].filter(j=>(!$('newOnly').checked||fresh.has(j.id)||selected.has(j.id))&&matches(j,f)&&!(f.hide&&done.has(j.id)))
+ return [...jobs.values()].filter(j=>(!$('newOnly').checked||fresh.has(j.id)||selected.has(j.id))&&matches(j,f)&&!(f.hide&&done.has(j.id))).sort((a,b)=>(ratings.get(b.id)?.score??-1)-(ratings.get(a.id)?.score??-1))
 }
 const liveTitles=new Map()
 const cvChoice=new Map()
@@ -31,6 +32,13 @@ function render(){
   ck.type='checkbox';ck.checked=selected.has(j.id);ck.disabled=done.has(j.id)
   ck.onchange=()=>{ck.checked?selected.add(j.id):selected.delete(j.id);render()}
   info.append(el('em',j.site+'　'+(j.pay||'日薪未标')),el('br',''),el('b',j.title),el('small',[j.company,j.city||j.country,j.degree].filter(Boolean).join(' · ')))
+  const rating=ratings.get(j.id)
+  if(rating)info.append(el('small','AI 匹配 '+rating.score+'/100 · '+rating.reason))
+  const other=Tracker.duplicate(crossIndex,j)
+  if(other){
+   const warn=el('small','可能重复 · '+other.site+' 有记录，批量投递将跳过')
+   warn.className='cross-match';info.append(warn)
+  }
   if(jobLink(j.url)&&!done.has(j.id)){
    const menu=el('select','')
    menu.setAttribute('aria-label','英文简历 · '+j.title)
@@ -59,19 +67,10 @@ function render(){
  }
  if(!rows.length)box.append(el('small',jobs.size?'已有缓存。可放宽筛选或取消隐藏已投。':'点击一键查新，读取第一批岗位。'))
 }
+let crossIndex=new Map()
 async function historyView(){
- const all=await chrome.storage.local.get(null),box=$('ledger')
- box.replaceChildren()
- const ids=new Set([...done,...Object.keys(all).filter(k=>k.startsWith('log:')).map(k=>k.slice(4))])
- for(const id of ids){
-  const x=all['log:'+id]||jobs.get(id)||{}
-  const line=el('div',[all['receipt:'+id]?'官网已确认':done.has(id)?'手动已投':x.state||'待核实',x.company,x.title||id,x.city,cvs[x.cv]?.[0],x.time?new Date(x.time).toLocaleString():''].filter(Boolean).join(' · '))
-  if(!done.has(id))line.append(btn('确认已投',()=>mark({...x,id},true)),btn('确认未投，解除锁定',async()=>{
-    if(confirm('请确认官网没有收到申请，解除后可再次投递。'))await chrome.storage.local.remove('log:'+id)
-  }))
-  box.append(line)
- }
- if(!ids.size)box.textContent='暂无投递记录'
+ await window.refreshRecords?.()
+ render()
 }
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area!=='local')return
@@ -79,8 +78,12 @@ chrome.storage.onChanged.addListener((changes,area)=>{
  if(Object.keys(changes).some(k=>/^(log:|receipt:|done$)/.test(k)))historyView().catch(showError)
 })
 async function mark(j,on){
- if(on)await chrome.storage.local.set({['log:'+j.id]:{...j,cv:j.cv||cvFor(j),time:j.time||Date.now()}})
- else await chrome.storage.local.remove('log:'+j.id)
+ if(on){
+   const cv=j.cv||(jobLink(j.url)?cvFor(j):'')
+   const info=await chrome.storage.local.get(['filename:'+cv,'bio:'+cv])
+   await chrome.storage.local.set({['log:'+j.id]:{...j,cv,filename:j.filename||info['filename:'+cv],bio:j.bio||info['bio:'+cv],time:j.time||Date.now()}})
+  }
+ else await chrome.storage.local.remove(['log:'+j.id,'stage:'+j.id])
  if(!on)await chrome.storage.local.remove('receipt:'+j.id); on?done.add(j.id):done.delete(j.id);selected.delete(j.id)
  await chrome.storage.local.set({done:[...done]});render()
 }
@@ -139,6 +142,12 @@ async function apply(j,pair=false,automatic=false,batch=null){
  if(busy||done.has(j.id)||!pair&&!visible().some(r=>r.id===j.id))return
  busy=true
  try{
+  const priorData=await Tracker.load()
+  const conflict=Tracker.duplicate(Tracker.index(Tracker.records(priorData)),j)
+  if(conflict){
+   if(batch||automatic||pair)throw Error('跨渠道重复 · '+conflict.site+' 已有记录')
+   if(!confirm(conflict.site+' 已有同公司、同名、同城记录，继续手动核对？'))return
+  }
   if(j.site==='实习僧')return await deliver(j)
   let url=j.url
   if(j.ref){
@@ -164,7 +173,7 @@ async function apply(j,pair=false,automatic=false,batch=null){
   if(jobLink(url)&&!cvs[cv])throw Error('请先为该岗位选择英文简历')
   if(batch&&(!jobLink(url)||cv!==batch.cv||!selected.has(j.id)))throw Error('选择有变化')
   const t=await chrome.tabs.create({active:!batch,url:cv?'about:blank':url})
-  await chrome.storage.session.set({['apply:'+t.id]:{boardId,id:j.id,title:j.title,company:j.company,city:j.city,pair,automatic,batch,contact:batch?batch.contact:automatic?Object.fromEntries(fields.map(k=>[k,$(k).value.trim()])):null,origin:new URL(url).origin,path:new URL(url).pathname,cv,homeCity:batch?batch.homeCity:j.site==="Lever"?$("homeCity").value.trim():""}})
+  await chrome.storage.session.set({['apply:'+t.id]:{boardId,id:j.id,title:j.title,company:j.company,city:j.city,site:j.site,url:j.url,jd:j.jd,filename:priorData["filename:"+cv],pair,automatic,batch,contact:batch?batch.contact:automatic?Object.fromEntries(fields.map(k=>[k,$(k).value.trim()])):null,origin:new URL(url).origin,path:new URL(url).pathname,cv,homeCity:batch?batch.homeCity:j.site==="Lever"?$("homeCity").value.trim():""}})
   if(cv)await chrome.tabs.update(t.id,{url})
   selected.delete(j.id);render()
   $('hint').textContent=automatic?'一键投递 · '+j.title+'，请查看申请页进度和投递记录。':'已打开 '+j.title+'。按官网提示申请，提交成功后手动标记已投。'
@@ -189,9 +198,18 @@ function fill(p){
   if(!k||!p[k])continue
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,p[k])
   for(const ev of ['input','change'])e.dispatchEvent(new Event(ev,{bubbles:true}))
-  count++
+  if(e.value){markField(e,true);count++}
  }
- return count
+ function markField(e,ok){
+  const original=e.style.outline
+  e.style.outline='2px solid '+(ok?'#149267':'#e18a20')
+  e.addEventListener('input',()=>{e.style.outline=original},{once:true})
+ }
+ let missing=0
+ for(const e of document.querySelectorAll('input:invalid,textarea:invalid,select:invalid,[aria-invalid="true"]')){
+  if(e.getClientRects().length&&!e.disabled&&!e.readOnly){markField(e,false);missing++}
+ }
+ return {count,missing}
 }
 action('refresh',()=>refresh())
 action('fill',async()=>{
@@ -200,7 +218,7 @@ action('fill',async()=>{
  const t=await chrome.tabs.get(id)
  if(!allowed(t.url)||!confirm('向此页填写已保存的联系方式？请确认是本人申请表。\n'+t.title+'\n'+new URL(t.url).hostname))return
  const [r]=await chrome.scripting.executeScript({target:{tabId:id},func:fill,args:[Object.fromEntries(fields.map(k=>[k,$(k).value]))]})
- statusText('已填写 '+r.result+' 项。请核对，上传简历并自行提交。')
+ statusText('绿色已填 '+r.result.count+' 项 · 橙色待核对 '+r.result.missing+' 项。请自行核对并提交。')
  await chrome.tabs.update(id,{active:true})
 })
 async function wdOpen(force=false,opened=[]){
@@ -409,7 +427,7 @@ action('reset',async()=>{
 })
 action('clear',async()=>{
  if(!confirm('清空缓存岗位和待申请队列？保留已查、已投历史和筛选设置。'))return
- jobs.clear();fresh.clear();selected.clear();cursors.clear();await persist();render()
+ jobs.clear();ratings.clear();fresh.clear();selected.clear();cursors.clear();await persist();render()
  $('hint').textContent='下一次从第一批重新读取。'
  statusText('已清空列表，已查和已投记录仍保留。')
 })

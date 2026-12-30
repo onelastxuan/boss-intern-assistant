@@ -4,8 +4,17 @@
 </style>
 <header><h1>求职工作台　<small style="display:inline;color:#102d39;background:#a4f2d5;padding:4px 9px;border-radius:7px;font-size:15px">通用版 1.1</small></h1><button id="fill">填写当前申请页</button></header>
 <nav id="modes" aria-label="投递渠道">
-<button data-mode="boss">BOSS 直聘</button><button data-mode="jobs">外企投递</button><button data-mode="both">同时投递</button><button data-mode="settings">简历 / API / 邮件</button>
+<button data-mode="boss">BOSS 直聘</button><button data-mode="jobs">外企投递</button><button data-mode="both">同时投递</button><button data-mode="records">投递记录</button><button data-mode="settings">简历 / API / 邮件</button>
 </nav>
+<div id="planBar" class="tools"><b>求职方案</b><div class="tools" id="plans"></div><button id="savePlan">＋ 保存当前条件</button><small role="status" id="planHint">选好城市、关键词和简历后，可保存为常用方案。</small></div>
+<section id="recordPage">
+<div class="tools"><h2>投递记录</h2><input id="recSearch" type="search" placeholder="搜索公司、岗位或渠道" aria-label="搜索投递记录"><select id="recFilter" aria-label="按进度筛选"></select><small id="recCount"></small></div>
+<small>手动更新进度仅供跟踪。BOSS 沟通、邮箱接收和官网回执分别显示。核对待确认记录后再重试。</small>
+<div id="recRows"></div></section>
+<dialog id="prep"><form method="dialog"><div class="guide-top"><strong>准备面试</strong><button>关闭</button></div></form>
+<small>检查或补充岗位描述和个人介绍。仅在本地生成文件，不调用 AI。</small>
+<textarea id="prepText" rows="14" aria-label="面试材料"></textarea><button id="downloadPrep" class="go">下载 context.txt</button>
+<p>把文件放到 Boss Intern 提词器的程序旁，再开始新会话。已有同名文件请先备份。提词器会将材料发送给你选择的服务。</p></dialog>
 <div id="queueBar">
 <div><b id="bossProgress">BOSS · 未启动</b><br><span id="jobsProgress">外企 · 未启动</span></div>
 <div><button id="runBoth">同时启动两条队列</button> <button id="stopBoth">停止两条队列</button></div>
@@ -35,7 +44,7 @@
 <select id="provider"><option>DeepSeek</option><option>千问</option><option>自定义兼容接口</option></select>
 <input id="apiRoot" size="45" placeholder="API 根地址，含 /v1"><input id="modelName" placeholder="模型 ID"><input type="password" autocomplete="off" id="apiSecret" placeholder="密钥仅本次浏览器会话">
 <textarea id="goal" rows="2" placeholder="学历、毕业时间、岗位方向和城市等筛选条件"></textarea>
-<button id="pingAI">测试连接</button><button id="selectAI">按条件筛选岗位</button><small>岗位筛选发送条件、简介与岗位资料。分析简历会发送提取的文字，写信发送简介和岗位名。选择结果可复核，点击下方批量投递才会提交。</small></details>
+<button id="pingAI">测试连接</button><button id="selectAI">AI 筛选并评分</button><small>评分依据条件、简介、公司、职位名称和城市，仅供初筛。会发送这些资料至所选模型。分析简历会发送提取的文字，写信发送简介和岗位名。选择结果可复核，点击下方批量投递才会提交。</small></details>
 <details id="mailBlock"><summary>03　邮箱整理与批量发送</summary>
 <textarea id="addresses" rows="4" placeholder="每行一个招聘邮箱和岗位，用空格隔开。也可粘贴含邮箱的文本"></textarea>
 <input id="subjectRole" placeholder="默认应聘岗位"><button id="aiMail">AI 分岗写信并预览</button><button id="draftMail">整理并预览</button><button id="exportMail">导出 EML 草稿</button><button id="sendMail">按预览逐封发送</button>
@@ -74,7 +83,7 @@ https://intel.wd1.myworkdayjobs.com/en-US/External</textarea></label>
 <small>先登录牛客并核对站内默认简历。只投勾选的牛客实习岗位，跳过外链。需要选简历、验证或回执不明确时停止，请在保留的标签页处理。</small>
 <button id="ncSelect">勾选筛选结果中的牛客岗位</button> <button id="ncRun" class="go">牛客批量投递</button> <button id="ncStop" disabled>停止后续投递</button>
 <output id="ncNote" style="display:block;white-space:pre-line" role="status"></output></details>
-<details open><summary>Muse 岗位初筛 · 可选</summary><small>勾选岗位或使用当前筛选结果。仅复制公司、岗位、城市和序号。导入会替换勾选，不会直接投递。</small><button id="museExport">生成并复制筛选任务</button><textarea id="museData" aria-label="Muse 任务或返回 JSON" placeholder="粘贴 Muse 返回的 JSON"></textarea><button id="museImport">按回报勾选</button><div id="museStatus" role="status"></div></details><details open><summary>批量自动投递 · Greenhouse / Lever</summary><small>保持本页打开。只处理已选且有简历的岗位。遇到验证或缺项自动跳过，未收到官网回执不算成功。</small><div id="batchStatus" role="status"></div><div id="batchRows"></div></details><small>快速申请仅选当前筛选下能匹配英文简历的 Greenhouse 和 Lever 岗位，替换待申请队列。打开申请页会自动附简历，网站可能立即接收文件。请本人核对并提交。</small><small id="hint">申请页打开后请自行核对并提交，再回来标记已投。未确认不计为成功。</small><details open><summary>投递记录 · 清空岗位后仍保留</summary><div id="ledger"></div></details><div id="results"></div></section></main>
-<script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="nowcoder.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="unified.js"></script></html>
+<details open><summary>Muse 岗位初筛 · 可选</summary><small>勾选岗位或使用当前筛选结果。仅复制公司、岗位、城市和序号。导入会替换勾选，不会直接投递。</small><button id="museExport">生成并复制筛选任务</button><textarea id="museData" aria-label="Muse 任务或返回 JSON" placeholder="粘贴 Muse 返回的 JSON"></textarea><button id="museImport">按回报勾选</button><div id="museStatus" role="status"></div></details><details open><summary>批量自动投递 · Greenhouse / Lever</summary><small>保持本页打开。只处理已选且有简历的岗位。遇到验证或缺项自动跳过，未收到官网回执不算成功。</small><div id="batchStatus" role="status"></div><div id="batchRows"></div></details><small>快速申请仅选当前筛选下能匹配英文简历的 Greenhouse 和 Lever 岗位，替换待申请队列。打开申请页会自动附简历，网站可能立即接收文件。请本人核对并提交。</small><small id="hint">申请页打开后请自行核对并提交，再回来标记已投。未确认不计为成功。</small><div id="results"></div></section></main>
+<script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="tracking.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="nowcoder.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="unified.js"></script><script src="workspace.js"></script></html>
 
 

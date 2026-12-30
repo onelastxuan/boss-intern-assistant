@@ -22,3 +22,20 @@ body[data-view=both] #bossPanel{max-width:1360px}
 #modes{align-items:center}
 header .help-links{flex-wrap:wrap}
 @media(max-width:1100px){header{flex-wrap:wrap}}
+#planBar,#recordPage{width:94%;max-width:1360px;margin:14px auto}
+#planBar{padding:10px 15px;border:1px solid #dae6e6;background:white;border-radius:12px}
+#planBar button{padding:5px 10px;font-size:13px}
+#plans span{display:flex;align-items:center}
+#plans span button:first-child{border-radius:16px 0 0 16px;background:#eef8f5}
+#plans span button:last-child{border-radius:0 16px 16px 0;border-left:0}
+body:not([data-view=records]) #recordPage,body[data-view=records] :is(#planBar,#hub,main,#bossPanel,#fill){display:none}
+#recordPage .tools>*{width:auto;margin:0}
+#recordPage>.tools{margin-bottom:12px}
+#recRows{margin-top:18px}
+#recRows article{grid-template-columns:minmax(0,1fr) auto}
+#recRows select{margin:0;width:auto}
+#prep{max-width:min(94vw,620px);border:0;border-radius:16px;padding:20px;color:#173942}
+#prep::backdrop{background:#102d3977}
+#prep textarea{margin-top:12px}
+.cross-match{color:#8a5112;font-weight:600}
+@media(max-width:760px){#recRows article{grid-template-columns:1fr}}

@@ -6,9 +6,10 @@ bossFrame.addEventListener('load',()=>{
  }
 })
 function switchView(){
- const view=['boss','jobs','settings','both'].includes(location.hash.slice(1))?location.hash.slice(1):'jobs'
+ const view=['boss','jobs','settings','both','records'].includes(location.hash.slice(1))?location.hash.slice(1):'jobs'
  document.body.dataset.view=view
  for(const b of document.querySelectorAll('#modes button[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===view))
+ if(view==='records')window.refreshRecords?.()
  if(view==='settings')$('apiBlock').open=true
  if(view==='both')$('profileBlock').open=false
 }
@@ -28,7 +29,7 @@ $('runBoth').onclick=async()=>{
   if(!w.prepareCityRun)throw Error('BOSS 页面正在加载，请稍后重试')
   await Promise.all([deskReady,w.bossReady,w.cityReady])
   const run=w.prepareCityRun()
-  $('bothNote').textContent='两条队列独立运行，外企页需要保持打开。跨平台不自动合并同名岗位。'
+  $('bothNote').textContent='两条队列独立运行，外企页需要保持打开。相同公司、职位和城市的跨平台记录会提示或跳过，别名请自行核对。'
   await navigator.locks.request('mainland-batch',{ifAvailable:true},lock=>startBatch(lock,run))
  }catch(e){$('bothNote').textContent=e.message}
  finally{b.disabled=false}

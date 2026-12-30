@@ -1,6 +1,22 @@
 importScripts('src/background/background.js')
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m.type!=='BOSS_LOCAL'||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
+ if(m.op==='bossRecord'){
+  const {company,title,city,jd,url}=m.job||{}
+  if(!company||!title||![company,title,city,jd,url].every(x=>typeof x==='string'&&x.length<=2048))return
+  const key='log:boss:'+company+'|'+title
+  navigator.locks.request('cross-submit',async()=>{
+   const x={company,title,city,site:'BOSS',jd,url,time:Date.now()}
+   if(m.step==='reserve'){
+    const rows=Tracker.records(await Tracker.load())
+    if(Tracker.duplicate(Tracker.index(rows),x))return reply({ok:true,value:false})
+    await chrome.storage.local.set({[key]:{...x,state:'沟通待核实'}})
+   }else if(m.step==='confirmed')await chrome.storage.local.set({[key]:{...x,state:'已确认沟通'}})
+   else if(m.step==='cancel')await chrome.storage.local.remove(key)
+   reply({ok:true,value:true})
+  }).catch(()=>reply({ok:false}))
+  return true
+ }
  const keys=m.op==='get'?[m.key]:Object.keys(m.data||{})
  if(!keys.length||!keys.every(k=>['internBatch200','ba_daily','ba_last_report'].includes(k)))return
  const p=m.op==='get'?chrome.storage.local.get(m.key):chrome.storage.local.set(m.data)
@@ -25,14 +41,15 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
  })
  return true
 })
-importScripts('sources.js')
+importScripts('sources.js','tracking.js')
 chrome.runtime.onMessage.addListener((m,sender)=>{
  if(m.kind!=='receipt'||sender.frameId!==0||!sender.tab)return
  const key='apply:'+sender.tab.id
  chrome.storage.session.get(key).then(async data=>{
   const entry=data[key],u=new URL(sender.url)
   if(!entry?.cv||!sameApplication(entry,u)||!(/\/(thanks|confirmation)$/.test(u.pathname)))return
-  await chrome.storage.local.set({['receipt:'+entry.id]:Date.now(),['log:'+entry.id]:{title:entry.title,company:entry.company,city:entry.city,cv:entry.cv,time:Date.now()}})
+  const log='log:'+entry.id,prior=(await chrome.storage.local.get(log))[log]||{}
+  await chrome.storage.local.set({['receipt:'+entry.id]:Date.now(),['log:'+entry.id]:{site:entry.site,url:entry.url,jd:entry.jd,filename:entry.filename,bio:prior.bio,title:entry.title,company:entry.company,city:entry.city,cv:entry.cv,time:Date.now()}})
  })
 })
 chrome.runtime.onMessage.addListener((m,sender,reply)=>{
@@ -66,10 +83,11 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   if(j?.batch&&Date.now()>=j.batch.expires)return reply(false)
   if(!(j?.pair||j?.automatic)||!sameApplication(j,new URL(s.url))||new URL(s.url).pathname!==j.path)return reply(false)
   const key='log:'+j.id
-  await navigator.locks.request(key,async()=>{
-   const d=await chrome.storage.local.get([key,'done','receipt:'+j.id])
+  await navigator.locks.request('cross-submit',async()=>{
+   const d=await Tracker.load()
+   if(Tracker.duplicate(Tracker.index(Tracker.records(d)),j))return reply(false)
    if(d[key]||d.done?.includes(j.id)||d['receipt:'+j.id])return reply(false)
-   await chrome.storage.local.set({[key]:{title:j.title,company:j.company,city:j.city,cv:j.cv,time:Date.now(),state:'已发起 · 待核实'}})
+   await chrome.storage.local.set({[key]:{site:j.site,url:j.url,jd:j.jd,filename:j.filename,bio:d['bio:'+j.cv],title:j.title,company:j.company,city:j.city,cv:j.cv,time:Date.now(),state:'已发起 · 待核实'}})
    reply(true)
   })
  })().catch(()=>reply(false))

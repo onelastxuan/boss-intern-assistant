@@ -24,7 +24,8 @@ function posting(site,c,x){
  const url=gh?'https://job-boards.greenhouse.io/'+c+'/jobs/'+id:'https://jobs.lever.co/'+c+'/'+id+'/apply'
  const title=clean(gh?x.title:x.text).replace(/_+/g,' ')
  if(globalThis.jobMode!=='full'&&/^(?:full[ -]?time|permanent)$/i.test(cat.commitment||'')&&!/实习|\bintern(ship)?\b/i.test(title))return null
- const j={site,id:(gh?'gh:':'lv:')+c+':'+id,title,company:clean(x.company_name)||c,city,country,type:gh?clean(x.metadata?.find?.(m=>/^(employment type|job type)$/i.test(m.name))?.value):clean(cat.commitment),url}
+ const jd=String(x.descriptionPlain||x.content||'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/<[^>]*>/g,' ').replace(/&nbsp;|\s+/g,' ').trim().slice(0,1500)
+ const j={site,jd,id:(gh?'gh:':'lv:')+c+':'+id,title,company:clean(x.company_name)||c,city,country,type:gh?clean(x.metadata?.find?.(m=>/^(employment type|job type)$/i.test(m.name))?.value):clean(cat.commitment),url}
  return eligible(j)?j:null
 }
 async function fetchBoard(site,c){

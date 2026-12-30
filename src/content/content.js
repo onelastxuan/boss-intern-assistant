@@ -318,15 +318,19 @@
       if(/安全验证|验证码|达到上限|操作频繁|已发送消息|已向BOSS发送消息/.test(document.body.innerText))return '请检查平台提示';
       if(state.stopRequested)return '已手动停止';
       if(location.href!==page||!visible(btn)||detailReason(card,info,config))return '职位详情发生变化';
+      const snap={company:info.company,title:info.title,city:record?.area||'',url:record?.href||'',
+       jd:(document.body.innerText.split('职位描述')[1]||'').split(/工作地址|工作地点|职位发布者/)[0].slice(0,1500)}
+      const track=step=>typeof bossStore==='undefined'||!bossStore.record?true:bossStore.record(snap,step)
+      if(!await track('reserve')){skip('跨渠道已有记录');return}
       attempts.push(id);daily.attempts++;await chrome.storage.local.set({[key]:attempts,ba_daily:daily});
       if(state.stopRequested||state.paused||!visible(btn)||detailReason(card,info,config)||location.href!==page||btn.innerText.trim()!=='立即沟通'){
-        attempts.pop();daily.attempts--;await chrome.storage.local.set({[key]:attempts,ba_daily:daily});
+        await track('cancel');attempts.pop();daily.attempts--;await chrome.storage.local.set({[key]:attempts,ba_daily:daily});
         return state.stopRequested?'已手动停止':'沟通按钮或职位已变化';
       }
       count++;state.remaining=limit-count;btn.click();reportProgress();
       const ok=await waitFor(()=>/已向BOSS发送消息|已发送消息|已成功向BOSS发送/.test(document.body.innerText),{timeout:6500});
       if(!ok){if(record)record.reason='未见回执';state.errorCount++;return id+'：未见确认，请检查聊天记录'}
-      daily.confirmed++;await chrome.storage.local.set({ba_daily:daily});
+      await track('confirmed');daily.confirmed++;await chrome.storage.local.set({ba_daily:daily});
       if(record)record.reason='已确认沟通';state.appliedCount++;log('已确认沟通 '+id,'success');
       const stay=controls(/^留在此页$/);
       if(stay.length!==1)return '已确认沟通，未找到唯一的留在此页按钮';

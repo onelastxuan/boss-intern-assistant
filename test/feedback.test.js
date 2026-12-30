@@ -13,12 +13,12 @@ test('feedback starts collapsed and copies only group number',async()=>{
  await button.onclick()
  assert.match(status.textContent,/手动复制/)
 })
-test('quick guide sits beside feedback and has six short sections',()=>{
+test('quick guide sits beside feedback and has seven short sections',()=>{
  const html=fs.readFileSync('feedback.fragment.html','utf8')
  assert.match(html,/popovertarget="quick-guide">使用说明<\/button>\s*<details class="qq-feedback">/)
  assert.match(html,/id="quick-guide" popover="auto"/)
  assert.match(html,/popovertargetaction="hide"/)
- assert.equal(html.match(/<dt>/g).length,6)
+ assert.equal(html.match(/<dt>/g).length,7)
 })
 test('prompter link opens the public repository independently',()=>{
  const html=fs.readFileSync('feedback.fragment.html','utf8')

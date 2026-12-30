@@ -85,15 +85,18 @@ async function aiRun(test){
  if(!goal||$('batchRun').disabled)throw Error('请先填写筛选条件并等待当前批次结束')
  const rows=visible().filter(j=>!done.has(j.id)&&(!selected.size||selected.has(j.id)))
  if(!rows.length)throw Error('请先查新或放宽筛选条件')
- const chosen=[]
+ const chosen=[],freshScores=new Map(),revision=mailRev
  for(let i=0;i<rows.length;i+=40){
   const batch={token:crypto.randomUUID(),rows:rows.slice(i,i+40)}
   const msg=museText(batch).replace('候选人',()=>maskContact(goal)+'，简介：'+maskContact(val('bio')))
-  const result=await request(msg)
+  const result=await request(msg+'。另在同一个 JSON 中增加 scores 数组，逐岗按岗位名称、地点和个人简介给出匹配分，每项格式 {"id":1,"score":80,"reason":"简短的匹配或不匹配理由"}。分数为 0 到 100 整数，不推断未提供的要求。')
+  for(const [id,r] of Tracker.scores(readAnswer(result),batch.rows))freshScores.set(id,r)
   chosen.push(...readMuse(result,batch))
  }
- if(role!==globalThis.jobMode)throw Error('模式已切换，请重新筛选')
+ if(revision!==mailRev||role!==globalThis.jobMode)throw Error('模式已切换，请重新筛选')
  if($('batchRun').disabled)throw Error('投递中，暂不改变勾选')
+ ratings.clear()
+ for(const [id,r] of freshScores)ratings.set(id,r)
  selected=new Set(chosen.map(x=>x.id));render();sayHub('已筛选 '+rows.length+' 岗，保留 '+selected.size+' 岗，尚未投递。')
 }
 hubAction('pingAI',()=>aiRun(true));hubAction('selectAI',()=>aiRun(false))
@@ -148,6 +151,7 @@ function showDirect(){
  }catch(e){$('directInfo').textContent=e.message}
 }
 function invalidateMail(){
+ if(typeof ratings!=='undefined'&&ratings.size){ratings.clear();render()}
  mailRev++;mailing=null;$('previewMail').textContent='';$('cvInsight').textContent=''
  $('directOK').checked=false;showDirect()
 }
@@ -165,7 +169,7 @@ async function makeDraft(useAI,direct=false,connected=null){
  const bodies=request?await writeLetters(request,rows,val('bio'),jobKind()):null
  if(rev!==mailRev||stopped&&sending)throw Error('已停止或资料已更改，请重试')
  const list=rows.map((x,i)=>({to:x.to,subject:'应聘 '+x.title+' - '+val('full'),body:(bodies?bodies[i]:'您好！\r\n\r\n我希望申请贵公司的'+x.title+'岗位。'+val('bio')+'\r\n随信附上简历，感谢您的时间。')+'\r\n\r\n'+[val('full'),val('phone'),val('email')].filter(Boolean).join('\r\n')}))
- const pack={list,pdf,slot,from:val('email'),rev}
+ const pack={list,pdf,slot,from:val('email'),rev,filename:d['filename:'+slot],bio:val('bio')}
  if(direct)return pack
  $('previewMail').textContent=d['filename:'+slot]+'\n'+list.map(x=>[x.to,x.subject,x.body].join('\n')).join('\n——\n')
  mailing=pack;sayHub('已生成 '+list.length+' 封，尚未发送。')
@@ -207,7 +211,7 @@ async function deliverMail(direct){
   if(stopped||pack.rev!==mailRev)break
   if(d[k])continue
   if(d[p]!==pack.pdf)throw Error('简历已变更，请重新预览')
-  await chrome.storage.local.set({[k]:'待核实'})
+  await chrome.storage.local.set({[k]:'待核实',['mailInfo:'+msg.to]:{title:msg.subject.split(' - ')[0],filename:pack.filename,bio:pack.bio,time:Date.now()}})
   const r=await chrome.runtime.sendNativeMessage(host,{...msg,from:pack.from,pdf:pack.pdf})
   if(!r.ok)throw Error('发送未确认，已停止。请核实 '+msg.to)
   await chrome.storage.local.set({[k]:new Date().toISOString()});sent++;sayHub('SMTP 已接收 '+sent+' 封')

@@ -37,6 +37,7 @@ async function submitSaved(job,attachment,note,host){
   if(!input.value&&!input.readOnly){
    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,profile[key])
    for(const type of ['input','change'])input.dispatchEvent(new Event(type,{bubbles:true}))
+   if(input.value)input.style.outline='2px solid #149267'
   }
  }
  await wait(500)
@@ -51,6 +52,9 @@ async function submitSaved(job,attachment,note,host){
   const actual=new Uint8Array(await selected.arrayBuffer())
   if(actual.length!==bytes.length||actual.some((v,i)=>v!==bytes[i]))throw Error('附件已更换，请手动核对')
  }else if(!form.innerText.includes(name))throw Error('官网未确认 PDF，请检查上传结果')
+ for(const field of form.querySelectorAll(':invalid,[aria-invalid=true]')){
+  if(visible(field))field.style.outline='2px solid #e18a20'
+ }
  if(!active()||!visible(button)||button.getAttribute('aria-disabled')==='true'||
     form.querySelector(':invalid,[aria-invalid=true],[aria-busy=true]')||
     /upload failed|failed to upload|uploading|analyzing resume|上传失败|正在上传/i.test(form.innerText)){
@@ -64,6 +68,7 @@ async function submitSaved(job,attachment,note,host){
   if(e.type==='file'||e.type==='radio'&&e.required)continue
   const missing=['checkbox','radio'].includes(e.type)?!e.checked:!String(e.value||'').trim()
   if(missing){
+   e.style.outline='2px solid #e18a20'
    throw Error('请在官网补全 '+(label||e.name||'必填项'))
   }
  }

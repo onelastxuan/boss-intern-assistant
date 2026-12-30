@@ -32,7 +32,8 @@ var ncRunning=false
 let ncStopRequested=false
 async function ncAttempt(j){
  const log='log:'+j.id,receipt='receipt:'+j.id
- const pending=await chrome.storage.local.get([log,receipt,'done'])
+ const pending=await Tracker.load()
+ if(Tracker.duplicate(Tracker.index(Tracker.records(pending)),j))return '跳过跨渠道重复'
  if(pending[log]||pending[receipt]||pending.done?.includes(j.id))return '跳过已有记录'
  const t=await chrome.tabs.create({url:j.url,active:false})
  const wait=()=>new Promise(resolve=>setTimeout(resolve,650))
@@ -50,7 +51,13 @@ async function ncAttempt(j){
  if(state?.startsWith('跳过')){await close();return state}
  if(state==='可申请'){
   if(ncStopRequested||!selected.has(j.id)||!visible().some(x=>x.id===j.id))return '勾选变化或已停止'
-  await chrome.storage.local.set({[log]:{...j,time:Date.now(),state:'牛客待核实'}})
+  const reserved=await navigator.locks.request('cross-submit',async()=>{
+   const d=await Tracker.load()
+   if(d[log]||d[receipt]||d.done?.includes(j.id)||Tracker.duplicate(Tracker.index(Tracker.records(d)),j))return false
+   await chrome.storage.local.set({[log]:{...j,time:Date.now(),state:'牛客待核实'}})
+   return true
+  })
+  if(!reserved){await close();return '跳过已有记录'}
   if(ncStopRequested)return '已停止，请核对记录'
   state=await inspect(true)
   if(state==='已点击'){

@@ -75,3 +75,7 @@ header .help-links .share-open:hover{background:#c6ffe8;color:#123c43}
 #quick-guide #setupDetails{margin:7px 0 0;padding:0;border:none}
 #quick-guide #setupDetails summary{font:inherit;color:#416a65;padding:0;cursor:pointer}
 #quick-guide #setupText{width:100%;margin:6px 0 0;padding:8px;font:inherit;border:1px solid #cce7df;border-radius:6px}
+#desk{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:11px 14px;margin-bottom:10px;gap:3px;background:#e7f5f2;border:1px solid #b9ddd6;color:#075e55;border-radius:10px}
+#desk:hover{background:#d8f0eb}
+#desk strong{font-size:14px}
+#desk span{font-size:12px;font-weight:400;color:#3d6865;line-height:1.55}
