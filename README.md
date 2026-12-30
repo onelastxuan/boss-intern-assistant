@@ -1,8 +1,8 @@
-# BossIntern 1.1.3 · 求职工作台
+# BossIntern 1.1.4 · 求职工作台
 
-[下载聚合版 ZIP](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.1.3/BossIntern-v1.1.3.zip)
+[下载聚合版 ZIP](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.1.4/BossIntern-v1.1.4.zip)
 
-一个扩展包含 BOSS 直聘、外企在华岗位、简历和邮件。标题栏的 [AI面试提词器](https://github.com/onelastxuan/ai-teleprompter) 可打开独立的千问版练习工具。点“使用说明”查看六个板块的操作步骤，点“反馈 QQ 群”可展开查看群号和二维码。
+一个扩展包含 BOSS 直聘、外企在华岗位、简历和邮件。标题栏的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter) 可打开独立的多模型练习工具和免安装包下载页。点“使用说明”查看六个板块的操作步骤，点“反馈 QQ 群”可展开查看群号和二维码。
 
 - 顶部选择实习或全职，切换会清除当前勾选。全职模式跳过实习专用渠道和日薪条件，依据职位名、类型等信号筛选，可能漏掉未标明类型的岗位。自行粘贴的招聘邮箱按输入名单处理，不校验岗位类型。
 - 分别设置 BOSS 城市、关键词和外企待投岗位，在“同时投递”页确认两条队列。保持页面打开。两个渠道各自去重，跨渠道同一岗位请自行核对。BOSS 每日默认最多尝试 100 次，按北京时间计算。

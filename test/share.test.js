@@ -32,7 +32,7 @@ test('weibo composer receives public URL once',async()=>{
 })
 test('shared header puts sharing beside QQ and keeps the project link inside the panel',()=>{
  const header=fs.readFileSync('feedback.fragment.html','utf8')
- assert.match(header,/AI面试提词器[\s\S]*使用说明[\s\S]*反馈 QQ 群[\s\S]*分享我们/)
+ assert.match(header,/Boss Intern 提词器[\s\S]*使用说明[\s\S]*反馈 QQ 群[\s\S]*分享我们/)
  assert.ok(!fs.readFileSync('kit/extension/index.html','utf8').includes('shareTools'))
  assert.match(fs.readFileSync('share.fragment.html','utf8'),/id="sharePanel"[\s\S]*id="shareLink"/)
 })
