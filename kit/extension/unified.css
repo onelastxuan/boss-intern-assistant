@@ -20,14 +20,5 @@ body[data-view=both] #bossPanel{max-width:1360px}
 #hub #directSend:disabled{cursor:not-allowed}
 #hub input[type=checkbox]{vertical-align:middle}
 #modes{align-items:center}
-#modes .shareTools{display:flex;margin-left:auto;align-items:center;gap:5px}
-#modes .shareTools button{font-size:13px;padding:8px 12px;color:#086e63}
-#modes .shareTools button:first-child{background:#e4f4ef;border-color:#b2dcd2}
-#sharePanel{margin:auto;width:min(480px,94vw);max-height:90vh;overflow:auto;box-shadow:0 16px 50px #102d3940;color:#153b38}
-#sharePanel::backdrop{background:#09273160}
-#sharePanel .tools{margin-top:14px}
-#shareTabs button{flex:1;font-size:13px;white-space:nowrap;padding:7px}
-#shareTabs [aria-pressed=true]{background:#e5f5f1;border-color:#168478;color:#07554e}
-#sharePanel textarea{margin-top:14px;padding:12px;line-height:1.7}
 header .help-links{flex-wrap:wrap}
 @media(max-width:1100px){header{flex-wrap:wrap}}

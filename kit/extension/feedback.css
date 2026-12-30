@@ -46,4 +46,24 @@ header:has(.subtitle) .help-links{grid-column:2;grid-row:1;gap:4px}
 header:has(.subtitle) .help-links :is(.ai-prompter,.guide-open,.qq-feedback>summary){padding:3px 6px;font-size:11px}
 .help-links .ai-prompter{border:1px solid #ffffff47;border-radius:20px;padding:4px 10px;font:400 12px/1.6 "Microsoft YaHei",sans-serif;color:#d3f1ed;text-decoration:none;white-space:nowrap}
 .help-links .ai-prompter:hover{background:#ffffff16;color:white}
-@media(max-width:390px){header:has(.subtitle) .help-links{grid-row:3;grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:550px){header:has(.subtitle) .help-links{grid-row:3;grid-column:1/-1;justify-content:space-between;margin-top:4px}}
+
+#sharePanel{margin:auto;width:min(480px,94vw);max-height:90vh;overflow:auto;box-shadow:0 16px 50px #102d3940;color:#153b38}
+#sharePanel::backdrop{background:#09273160}
+#sharePanel .tools{margin-top:14px}
+#shareTabs button{flex:1;font-size:13px;white-space:nowrap;padding:7px}
+#shareTabs [aria-pressed=true]{background:#e5f5f1;border-color:#168478;color:#07554e}
+#sharePanel textarea{margin-top:14px;padding:12px;line-height:1.7}
+
+header .help-links .share-open{background:#a4f2d5;color:#103c40;border-color:#a4f2d5;font-weight:600}
+header .help-links .share-open:hover{background:#c6ffe8;color:#123c43}
+#sharePanel{box-sizing:border-box;border:1px solid #dfe6ec;border-radius:14px;padding:16px;background:white;font:13px/1.55 "Microsoft YaHei",sans-serif}
+#sharePanel .guide-top{font-size:16px}
+#sharePanel .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#sharePanel button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid #cad7df;background:white;color:#15565c;padding:7px 10px;flex:none}
+#sharePanel #shareLink{width:100%;background:#e4f4ef;border-color:#b2dcd2;margin-top:12px}
+#sharePanel #shareGo{background:#08776e;color:white;border-color:#08776e}
+#sharePanel #shareTabs button{flex:1}
+#sharePanel #shareTabs [aria-pressed=true]{background:#e5f5f1;border-color:#168478;color:#07554e}
+#sharePanel textarea{width:100%;font:inherit;box-sizing:border-box;border:1px solid #cad7df;border-radius:8px;resize:vertical}
+#sharePanel small{display:block;color:#566d7c;font-size:12px}
