@@ -8,11 +8,11 @@ bossFrame.addEventListener('load',()=>{
 function switchView(){
  const view=['boss','jobs','settings','both'].includes(location.hash.slice(1))?location.hash.slice(1):'jobs'
  document.body.dataset.view=view
- for(const b of document.querySelectorAll('#modes button'))b.setAttribute('aria-pressed',String(b.dataset.mode===view))
+ for(const b of document.querySelectorAll('#modes button[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===view))
  if(view==='settings')$('apiBlock').open=true
  if(view==='both')$('profileBlock').open=false
 }
-for(const b of document.querySelectorAll('#modes button'))b.onclick=()=>{location.hash=b.dataset.mode}
+for(const b of document.querySelectorAll('#modes button[data-mode]'))b.onclick=()=>{location.hash=b.dataset.mode}
 window.addEventListener('hashchange',switchView)
 switchView()
 function showCity(q){

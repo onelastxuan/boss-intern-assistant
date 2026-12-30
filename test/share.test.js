@@ -1,0 +1,32 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
+function fixture(fail=false){
+ const buttons=['red','chat','weibo'].map(s=>({dataset:{social:s},setAttribute(){}}))
+ const nodes={shareTabs:{children:buttons}},get=id=>nodes[id]??={}
+ const links=[],copied=[]
+ vm.runInNewContext(fs.readFileSync('kit/extension/share.js','utf8'),{
+  document:{getElementById:get},navigator:{clipboard:{writeText:async s=>{if(fail)throw Error();copied.push(s)}}},
+  chrome:{tabs:{create:async t=>links.push(new URL(t.url))}},URL,setTimeout(){},window:{prompt:(label,value)=>copied.push(value)}
+ })
+ return {buttons,get,links,copied}
+}
+const repo='https://github.com/onelastxuan/boss-intern-assistant'
+test('project link copies on one click with fallback',async()=>{
+ for(const blocked of [true,false]){
+  const a=fixture(blocked);await a.get('shareLink').onclick()
+  assert.deepEqual(a.copied,[repo]);assert.equal(a.links.length,0)
+ }
+})
+test('draft changes locally and copies before opening creator',async()=>{
+ const a=fixture(),d=a.get('shareDraft'),first=d.value
+ a.get('shareNext').onclick();assert.notEqual(d.value,first)
+ assert.ok(d.value.includes(repo));d.value='修改后的正文'
+ await a.get('shareGo').onclick()
+ assert.deepEqual(a.copied,[d.value]);assert.equal(a.links[0].hostname,'creator.xiaohongshu.com')
+ a.buttons[1].onclick();await a.get('shareGo').onclick();assert.equal(a.links.length,1)
+ a.buttons[0].onclick();assert.equal(d.value,'修改后的正文')
+})
+test('weibo composer receives public URL once',async()=>{
+ const a=fixture();a.buttons[2].onclick();await a.get('shareGo').onclick()
+ const u=a.links[0];assert.equal(u.hostname,'service.weibo.com')
+ assert.equal(u.searchParams.get('url'),repo);assert.ok(!u.searchParams.get('title').includes(repo))
+})

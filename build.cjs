@@ -26,6 +26,7 @@ const read=f=>fs.readFileSync(f,'utf8')
  edit('src/popup/popup.html','<main>','<main><button id="desk" style="width:100%;padding:10px;background:#11665d;color:white">外企投递　·　同时投递　·　API 设置</button>')
  fs.appendFileSync(dir+'src/popup/popup.js',"\ndocument.getElementById('desk').onclick=()=>chrome.runtime.openOptionsPage()\n")
  edit('index.html','通用版 1.1',name+' '+version)
+ edit('index.html','</nav>','</nav>'+read('share.fragment.html'))
  for(const page of ['index.html','src/popup/popup.html']){
   edit(page,'</header>','</header><script src="/role.js"></script>')
   edit(page,'</header>',read('feedback.fragment.html')+'</header>')

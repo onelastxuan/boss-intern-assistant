@@ -20,3 +20,7 @@ test('quick guide sits beside feedback and has six short sections',()=>{
  assert.match(html,/popovertargetaction="hide"/)
  assert.equal(html.match(/<dt>/g).length,6)
 })
+test('prompter link opens the public repository independently',()=>{
+ const html=fs.readFileSync('feedback.fragment.html','utf8')
+ assert.ok(html.includes('href="https://github.com/onelastxuan/ai-teleprompter" target="_blank" rel="noopener noreferrer"'))
+})
