@@ -4,6 +4,47 @@
 
 首次设置可点「使用说明」顶部的「复制配置指令」，粘贴给能操作电脑的 AI。它可以按需协助配置并预览，不会通过复制按钮自动投递。
 
+## 🚀 主要功能
+
+**BossIntern 是一款免费、MIT 开源的求职工作台，面向实习、校招和全职求职。** 将岗位筛选、沟通投递、简历分析、招聘邮件和面试练习整合在一起。
+
+- **BOSS 直聘：** 岗位自动筛选、批量沟通、多城市队列、关键词筛选、投递预览、每日限额。
+- **多渠道求职：** 外企在华岗位搜索与申请，支持 Greenhouse、Lever、Workday、SmartRecruiters，以及牛客（批量投递试用）、实习僧（需商户授权）；LinkedIn 为搜索入口。
+- **同步投递：** BOSS 与外企两条独立队列，可同时运行。
+- **AI 求职：** PDF 简历导入与分析、关键词推荐、岗位初筛、自定义模型与 API；基础筛选无需 AI。
+- **招聘邮件：** 独立 Skill 辅助搜索公开招聘邮箱、提取与去重，支持模板或 AI 写信、PDF 附件、EML 草稿和配置 SMTP 后批量发送。
+- **AI 面试练习：** 连接独立的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter)，支持模拟问答、语音转写、截图问答及 Windows 免安装版。
+- **记录与配置：** 投递记录、重复检查、CSV 导出和配置备份迁移。
+
+软件本身免费；部分功能需自行配置账号、AI 或邮件服务，相关第三方服务可能收费。请在投递前核对内容并遵守招聘平台规则。
+
+**项目名称：BossIntern ｜ GitHub 搜索：boss-intern-assistant**
+
+欢迎体验、反馈建议，觉得有用欢迎点个 ⭐ Star！
+
+## 📷 功能展示
+
+以下为根据项目现有功能制作的操作流程示意图（非实际运行截图），可单独保存用于分享。
+
+![BOSS 直聘智能沟通：筛选岗位、确认队列、自动沟通](docs/feature-images/01-boss.png)
+
+<details>
+<summary>展开更多功能图片：多渠道求职、AI 简历、招聘邮件、面试练习</summary>
+
+![外企与多渠道求职](docs/feature-images/02-channels.png)
+
+![AI 简历与岗位匹配](docs/feature-images/03-ai-resume.png)
+
+![招聘邮箱批量投递](docs/feature-images/04-email.png)
+
+![AI 面试练习提词器](docs/feature-images/05-interview.png)
+
+</details>
+
+[查看并保存全部 5 张功能图](docs/feature-images/)
+
+## 使用说明
+
 一个扩展包含 BOSS 直聘、外企在华岗位、简历和邮件。标题栏的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter) 可打开独立的多模型练习工具和免安装包下载页。点“使用说明”查看六个板块的操作步骤，点“反馈 QQ 群”可展开查看群号和二维码。
 
 - 顶部选择实习或全职，切换会清除当前勾选。全职模式跳过实习专用渠道和日薪条件，依据职位名、类型等信号筛选，可能漏掉未标明类型的岗位。自行粘贴的招聘邮箱按输入名单处理，不校验岗位类型。
