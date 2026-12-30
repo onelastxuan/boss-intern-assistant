@@ -1,6 +1,6 @@
-# BossIntern 1.0.0 · 实习求职工作台
+# BossIntern 1.0.1 · 实习求职工作台
 
-[下载国内版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.0.0/BossIntern-v1.0.0-CN.zip) · [下载国际版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.0.0/BossIntern-v1.0.0-Global.zip)
+[下载国内版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.0.1/BossIntern-v1.0.1-CN.zip) · [下载国际版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.0.1/BossIntern-v1.0.1-Global.zip)
 
 选一个版本安装即可。两个版本共用同一套 BOSS 筛选、城市队列、活跃度、统计、去重、暂停和每日限额逻辑。每日默认最多尝试 100 次，按北京时间计算，预览不占额度。该数字仅是本地设置。
 

@@ -1,0 +1,9 @@
+.qq-feedback{margin:12px auto;padding:6px 0;text-align:center;font:12px/1.6 "Microsoft YaHei",sans-serif;color:#566675}
+.qq-feedback>summary{display:list-item;width:fit-content;margin:auto;padding:4px 10px;cursor:pointer;font-size:12px;font-weight:400;color:#536777}
+.qq-feedback>summary:hover,.qq-feedback[open]>summary{color:#08776e;text-decoration:underline}
+.qq-box{background:white;max-width:270px;margin:6px auto;padding:12px;border:1px solid #dbe5e7;border-radius:12px}
+.qq-box strong{color:#233e45;font-size:14px}
+.qq-box span{user-select:all;font-size:14px}
+.qq-box button{background:#edf7f5;color:#076259;font-size:12px;margin:4px;padding:4px 8px;border:0;border-radius:5px;cursor:pointer}
+.qq-art{width:222px;height:222px;overflow:hidden;margin:2px auto;position:relative}
+.qq-art img{display:block;position:absolute;width:300.6667px;height:340px;max-width:none;left:-42px;top:-84px}

@@ -26,9 +26,13 @@ for(const code of ['CN','Global']){
   fs.writeFileSync(dir+f,body.replaceAll(from,to))
  }
  edit('src/content/content.js','chrome.storage.local.','bossStore.')
- edit('src/popup/popup.html','多城市实习筛选 · '+version,'BossIntern · '+name+' '+version)
+ edit('src/popup/popup.html','多城市实习筛选 · '+require('./manifest.json').version,'BossIntern · '+name+' '+version)
  edit('src/popup/popup.html','<main>','<main><button id="desk" style="width:100%;padding:10px;background:#11665d;color:white">打开工作台 · 简历 / 渠道 / 邮件</button>')
  fs.appendFileSync(dir+'src/popup/popup.js',"\ndocument.getElementById('desk').onclick=()=>chrome.runtime.openOptionsPage()\n")
  edit('index.html','通用版 1.1',name+' '+version)
+ for(const page of ['index.html','src/popup/popup.html']){
+  edit(page,'</main>','</main>'+read('feedback.fragment.html'))
+  edit(page,'<title>','<link rel="stylesheet" href="/feedback.css"><title>')
+ }
  for(const f of [m.action.default_popup,m.background.service_worker,...m.content_scripts.flatMap(c=>c.js)])assert(fs.existsSync(dir+f))
 }
