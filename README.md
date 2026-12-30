@@ -14,6 +14,12 @@
 | QQ、163 邮箱快捷入口 | 支持 | 支持 |
 | Gmail 和 LinkedIn 手动入口 | 无 | 支持 |
 
+## 招聘邮箱 Skill · 可独立安装
+
+[下载通用 Skill](https://github.com/onelastxuan/boss-intern-assistant/releases/download/job-mail-v1.0.0/JobMailKit-v1.0.0.zip) · [安装与使用](skills/README.md) · [查看源码](skills/job-mail-batch)
+
+Windows 解压后双击 install.cmd，安装到已存在的 DSH 和 Codex 配置目录。其他支持 SKILL.md 的客户端可手动导入。借助客户端搜索小红书或官网公开招聘帖，本地提取邮箱、核验去重、生成带 PDF 的草稿。发信需另行配置 SMTP 并明确授权。脚本使用 Python 3.9+ 标准库，无需 Muse。
+
 ## 安装与升级
 
 1. 在 Releases 下载上面的发行包，解压到固定目录。Chrome、Edge、Brave 分别打开 chrome://extensions、edge://extensions、brave://extensions，开启开发人员模式，加载解压后的 **extension** 文件夹。不要加载仓库源码根目录。

@@ -1,0 +1,16 @@
+{
+  "from": "applicant@example.org",
+  "jobs": [
+    {
+      "company": "示例公司",
+      "role": "数据分析实习",
+      "source": "https://example.org/jobs/123",
+      "evidence": "本岗位简历请投至 jobs@example.org",
+      "verified": false,
+      "to": "jobs@example.org",
+      "subject": "应聘数据分析实习",
+      "body": "您好，随信附上简历，感谢审阅。",
+      "pdf": "resume.pdf"
+    }
+  ]
+}

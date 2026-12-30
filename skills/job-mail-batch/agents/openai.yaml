@@ -1,0 +1,4 @@
+interface:
+  display_name: "招聘邮箱与简历投递"
+  short_description: "从小红书和官网招聘帖提取邮箱，核验去重并生成可预览的简历邮件"
+  default_prompt: "使用 $job-mail-batch 整理公开招聘邮箱，列出来源并生成草稿，先不发送。"

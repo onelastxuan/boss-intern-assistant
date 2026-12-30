@@ -5,3 +5,16 @@ Thumbs.db
 *.log
 dist/
 .vscode/
+
+# Local job application data
+*.eml
+*.pdf
+.env
+.env.*
+.job-mail-history/
+drafts-*/
+batch.json
+posts.txt
+exclude.txt
+account.json
+__pycache__/
