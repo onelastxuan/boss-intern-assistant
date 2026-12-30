@@ -281,7 +281,7 @@ function ingest(rows){
  return {added,matched:added,duplicates,outside}
 }
 async function scan(next,onlyNewSites=false){
- if(scanning)return
+ if(scanning||ncRunning)return
  if(globalThis.jobMode!=='full'&&+$('max').value&&+$('min').value>+$('max').value)throw Error('最低日薪不能高于最高日薪')
  liveTitles.clear();fresh.clear();skipped=0
  scanning=true

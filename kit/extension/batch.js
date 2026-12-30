@@ -34,7 +34,7 @@ function showBatch(rows){
 }
 async function startBatch(lock,boss=null){
  if(!lock)throw Error('另一个窗口正在投递')
- if(scanning||busy)throw Error('请等待当前操作结束')
+ if(scanning||busy||globalThis.ncRunning)throw Error('请等待当前操作结束')
  const p=values(),contact=Object.fromEntries(fields.map(k=>[k,p[k]]))
  if(!p.email||!(p.full||p.first&&p.last))throw Error('请填写姓名和邮箱')
  const saved=await chrome.storage.local.get(null)

@@ -38,4 +38,4 @@ $('stopBoth').onclick=async()=>{
  bossFrame.contentDocument.getElementById('cityStop')?.click()
  $('bothNote').textContent='已请求停止。外企当前岗可能继续提交，已发出的沟通无法撤回。'
 }
-window.addEventListener('beforeunload',e=>{if($('batchRun').disabled){e.preventDefault();e.returnValue=''}})
+window.addEventListener('beforeunload',e=>{if(ncRunning||$('batchRun').disabled){e.preventDefault();e.returnValue=''}})

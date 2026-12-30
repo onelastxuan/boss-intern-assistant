@@ -81,3 +81,29 @@ test('direct AI writes personalized text, preserving local contacts and recipien
  assert.ok(d.sent[1].body.startsWith('岗位二'))
  assert.ok(d.sent.every(m=>m.body.endsWith('me@example.org')&&m.pdf==='demo'))
 })
+function ncFixture(text='立即申请',extra=''){
+ let clicks=0
+ const elem=innerText=>({innerText,getClientRects:()=>[1],getAttribute:()=>null,children:[],closest:()=>null,click:()=>clicks++})
+ const job={site:'牛客',id:'nc:/jobs/detail/123',title:'数据分析实习',company:'示例公司',url:'https://www.nowcoder.com/jobs/detail/123'}
+ const ctx={action(){},$:()=>({}),location:new URL(job.url),URL,document:{body:{innerText:job.company+extra},querySelectorAll:q=>q==='h1'?[elem(job.title)]:q.startsWith('button')?[elem(text)]:[]}}
+ vm.runInNewContext(read('nowcoder.js'),ctx)
+ return {ctx,job,clicks:()=>clicks}
+}
+test('牛客 only clicks after title, employer, host and path match',()=>{
+ const {ctx,job,clicks}=ncFixture()
+ assert.equal(ctx.localNC(job),true)
+ assert.equal(ctx.localNC({...job,external:true}),false)
+ assert.equal(ctx.localNC({...job,url:'https://example.org/jobs/detail/123'}),false)
+ assert.equal(ctx.ncPage(job,false),'可申请')
+ ctx.ncPage({...job,title:'其他'},true)
+ ctx.ncPage({...job,company:'其他'},true)
+ ctx.ncPage({...job,id:'wrong'},true)
+ assert.equal(clicks(),0)
+ assert.equal(ctx.ncPage(job,true),'已点击')
+ assert.equal(clicks(),1)
+})
+for(const [label,extra,result] of [['已投递','','已确认'],['立即申请','安全验证','请登录或完成验证'],['立即申请','直达官网','跳过官网或邮箱'],['立即沟通','','未识别唯一申请按钮']])test('牛客 '+result,()=>{
+ const {ctx,job,clicks}=ncFixture(label,extra)
+ assert.equal(ctx.ncPage(job,true),result)
+ assert.equal(clicks(),0)
+})

@@ -70,7 +70,11 @@ https://intel.wd1.myworkdayjobs.com/en-US/External</textarea></label>
 <small>查新从首页开始，继续获取会在牛客和 Workday 搜索页各向后翻最多 3 页，读完的企业不再重复请求。放宽筛选会清除关键词、排除词、公司和日薪限制，保留大陆岗位范围。</small>
 <div id="status"  role="status">点击一键筛选。首次会打开 Workday 的职位搜索页，不会提交申请。</div>
 <div class="tools"><b id="count">0 个岗位</b><button class="go" id="quick">一键筛选申请 · GH / Lever</button><button id="all">全选</button><button id="queue" class="go">按队列申请</button><button class="go" id="batchRun">批量自动投递已选</button><button id="batchStop" disabled>投完当前岗后停止</button><button id="clear">清空列表</button></div>
+<details open class="internOnly"><summary>牛客 · 站内批量投递（试用）</summary>
+<small>先登录牛客并核对站内默认简历。只投勾选的牛客实习岗位，跳过外链。需要选简历、验证或回执不明确时停止，请在保留的标签页处理。</small>
+<button id="ncSelect">勾选筛选结果中的牛客岗位</button> <button id="ncRun" class="go">牛客批量投递</button> <button id="ncStop" disabled>停止后续投递</button>
+<output id="ncNote" style="display:block;white-space:pre-line" role="status"></output></details>
 <details open><summary>Muse 岗位初筛 · 可选</summary><small>勾选岗位或使用当前筛选结果。仅复制公司、岗位、城市和序号。导入会替换勾选，不会直接投递。</small><button id="museExport">生成并复制筛选任务</button><textarea id="museData" aria-label="Muse 任务或返回 JSON" placeholder="粘贴 Muse 返回的 JSON"></textarea><button id="museImport">按回报勾选</button><div id="museStatus" role="status"></div></details><details open><summary>批量自动投递 · Greenhouse / Lever</summary><small>保持本页打开。只处理已选且有简历的岗位。遇到验证或缺项自动跳过，未收到官网回执不算成功。</small><div id="batchStatus" role="status"></div><div id="batchRows"></div></details><small>快速申请仅选当前筛选下能匹配英文简历的 Greenhouse 和 Lever 岗位，替换待申请队列。打开申请页会自动附简历，网站可能立即接收文件。请本人核对并提交。</small><small id="hint">申请页打开后请自行核对并提交，再回来标记已投。未确认不计为成功。</small><details open><summary>投递记录 · 清空岗位后仍保留</summary><div id="ledger"></div></details><div id="results"></div></section></main>
-<script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="unified.js"></script></html>
+<script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="nowcoder.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="unified.js"></script></html>
 
 

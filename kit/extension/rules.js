@@ -48,7 +48,7 @@ function readPage(doc=document,base=location.href){
   const u=link(a),tags=[...a.querySelectorAll('.job-info-item')].map(e=>e.textContent.trim())
   const idx=tags.findIndex(t=>/[1-7]天\s*\/周/.test(t))
   const city=idx>0?tags[idx-1]:tags.find(t=>/^[\u4e00-\u9fa5]{2,6}$/.test(t)&&!/(投递|简历|在线|转正|应届|实习|经验|工作|居家|学历|本科|硕士|博士|大专|反馈|直达|补贴|薪资|优先|不限)/.test(t))||''
-  return [{site:'牛客',id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
+  return [{site:'牛客',external:/直达官网|官网投递|跳转官网/.test(r.textContent),id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
  })
  const sr=host.endsWith('smartrecruiters.com')
  return [...doc.querySelectorAll(sr?'a[href*="jobs.smartrecruiters.com/"]':'a[data-automation-id="jobTitle"],a[href*="/job/"]')].flatMap(a=>{

@@ -18,7 +18,7 @@
  }
  function change(next){
   if(next===globalThis.jobMode)return
-  if(board&&(scanning||busy||document.getElementById('batchRun').disabled)){
+  if(board&&(scanning||busy||ncRunning||document.getElementById('batchRun').disabled)){
    document.getElementById('bothNote').textContent='当前批次结束后再切换'
    return
   }
@@ -35,7 +35,7 @@
  ui.onclick=async e=>{
   const next=e.target.dataset.kind
   if(!next||next===globalThis.jobMode)return
-  if((await chrome.storage.session.get('baCityRun')).baCityRun?.active||board&&(scanning||busy||$('batchRun').disabled))return alert('请先结束正在运行的任务再切换')
+  if((await chrome.storage.session.get('baCityRun')).baCityRun?.active||board&&(scanning||busy||ncRunning||$('batchRun').disabled))return alert('请先结束正在运行的任务再切换')
   change(next)
   localStorage.setItem('bossInternMode',next)
  }
