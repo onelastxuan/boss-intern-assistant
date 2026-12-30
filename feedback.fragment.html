@@ -1,3 +1,5 @@
+<div class="help-links">
+  <button type="button" class="guide-open" popovertarget="quick-guide">使用说明</button>
 <details class="qq-feedback">
   <summary>反馈 QQ 群</summary>
   <div class="qq-box">
@@ -7,4 +9,24 @@
     <div role="status">用 QQ 扫码或搜索群号加入</div>
   </div>
 </details>
+</div>
+<div id="quick-guide" popover="auto" role="dialog" aria-labelledby="guide-title">
+  <div class="guide-top"><strong id="guide-title">使用说明</strong><button type="button" popovertarget="quick-guide" popovertargetaction="hide" aria-label="关闭使用说明">关闭</button></div>
+  <p>先选「实习」或「全职」。在插件弹窗点「外企投递 · 同时投递 · API 设置」进入工作台。</p>
+  <dl>
+    <dt>简历与 AI</dt>
+    <dd>在「简历 / API / 邮件」选方向，导入 PDF 并核对联系方式。想用 AI 时，导入接口配置，点「测试连接」再分析简历。</dd>
+    <dt>BOSS 直聘</dt>
+    <dd>登录后选城市、填关键词和上限，点「按城市顺序自动沟通」。使用默认招呼，不附 PDF。</dd>
+    <dt>外企投递</dt>
+    <dd>点「一键查新」，勾选 Greenhouse 或 Lever 岗位，核对简历，点「批量自动投递已选」。</dd>
+    <dt>牛客实习</dt>
+    <dd>登录牛客，核对站内默认简历。在「外企投递」查新，勾选站内岗位，点「牛客批量投递」。</dd>
+    <dt>同时投递</dt>
+    <dd>设好 BOSS 城市和外企岗位，到「同时投递」点「同时启动两条队列」。运行时保持工作台打开。</dd>
+    <dt>邮箱投递</dt>
+    <dd>在「简历 / API / 邮件」每行填一个邮箱和岗位。可导出草稿。Windows 用户运行 setup.cmd 配置邮箱后可批量发送。</dd>
+  </dl>
+  <small>勾选免预览后，点「一键发送」会直接发信。投递结果不明确时，先核实再重试。</small>
+</div>
 <script src="/feedback.js"></script>

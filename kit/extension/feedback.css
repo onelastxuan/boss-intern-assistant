@@ -13,9 +13,9 @@ header .qq-feedback>summary{list-style:none;border:1px solid #ffffff47;color:#d3
 header .qq-feedback>summary::-webkit-details-marker{display:none}
 header .qq-feedback>summary:hover,header .qq-feedback[open]>summary{background:#ffffff16;color:white;text-decoration:none}
 header .qq-box{position:absolute;right:0;top:100%;width:256px;box-shadow:0 8px 25px #14273528;z-index:1000}
-header .subtitle{padding-right:91px}
+header .subtitle{padding-right:0}
 header h1:only-of-type:first-child ~ p.subtitle{font-size:11px}
-header:has(.subtitle) .qq-feedback{position:absolute;right:12px;top:11px}
+header:has(.subtitle) .help-links{position:absolute;right:12px;top:8px}
 @media (min-width:440px){
  body:has(.subtitle){width:100%;max-width:850px;margin:auto}
 }
@@ -27,3 +27,16 @@ html[data-kind=full] :is(.internOnly,#nc){display:none!important}
 @media(min-width:800px){.roleSwitch{padding-left:5%}}
 
 [hidden]{display:none!important}
+.help-links{display:flex;align-items:center;gap:6px;flex:none}
+.help-links .guide-open{flex:none;background:transparent;color:#d3f1ed;border:1px solid #ffffff47;border-radius:20px;padding:4px 10px;font:400 12px/1.6 "Microsoft YaHei",sans-serif}
+.help-links .guide-open:hover{background:#ffffff16;color:#fff}
+#quick-guide{box-sizing:border-box;width:min(460px,calc(100vw - 24px));max-height:calc(100vh - 32px);overflow:auto;margin:auto;border:0;border-radius:14px;padding:18px 20px;background:white;color:#213840;font:13px/1.6 "Microsoft YaHei",sans-serif;text-align:left;box-shadow:0 10px 40px #102d3940}
+#quick-guide::backdrop{background:#09273166}
+.guide-top{display:flex;align-items:center;justify-content:space-between;font-size:18px}
+.guide-top button{flex:none;font-size:12px;padding:5px 10px;background:#edf6f4;color:#075e55;border:0}
+#quick-guide p{margin:10px 0;color:#435864;font:inherit}
+#quick-guide dl{margin:0 0 12px}
+#quick-guide dt{color:#066a60;font-weight:700;border-top:1px solid #e3edeb;padding-top:8px;margin:8px 0 2px}
+#quick-guide dd{margin:0}
+#quick-guide small{display:block;padding:9px 12px;border-radius:8px;color:#775016;background:#fff5e3;font-size:12px}
+header:has(.subtitle) h1{padding-right:162px;line-height:1.5}
