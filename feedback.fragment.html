@@ -14,6 +14,19 @@
 </div>
 <div id="quick-guide" popover="auto" role="dialog" aria-labelledby="guide-title">
   <div class="guide-top"><strong id="guide-title">使用说明</strong><button type="button" popovertarget="quick-guide" popovertargetaction="hide" aria-label="关闭使用说明">关闭</button></div>
+  <div class="setup-help">
+    <strong>让 AI 帮我配置</strong>
+    <p>复制下方指令，粘贴给支持电脑操作的 AI（Computer Use）。按提示选岗位、城市和简历，登录和密钥由你自己填。</p>
+    <button type="button" id="copySetup">复制配置指令</button>
+    <span id="setupResult" role="status"></span>
+    <details id="setupDetails"><summary>查看指令</summary>
+      <textarea id="setupText" readonly rows="7" aria-label="给 AI 的配置指令">请通过电脑操作帮我配置 BossIntern 求职插件。只做设置和预览，不发起沟通、不投递、不发信、不分享。请先检查已安装的扩展和现有设置，保留投递历史，避免重复安装。
+一次问清还缺的选项：实习或全职、目标岗位、城市顺序、想用的渠道和简历文件。不需要的功能就跳过。先用本地筛选，不要求配置 AI 或邮箱。
+在插件顶部选求职类型，打开工作台。使用 BOSS 时设置城市、搜索词、岗位关键词、排除词和沟通上限，未经我同意不要提高已有上限。使用外企或邮件时，在「简历 / API / 邮件」中只导入我指定的 PDF，核对联系方式。牛客使用站内默认简历。
+如我选择模型或邮箱，请帮我核对服务地址、模型或 SMTP 设置。Windows 邮件组件可使用发行包内的 setup.cmd。登录、验证、密钥和邮箱授权码都由我在本机直接输入，别让我发到聊天里。经我确认再测试模型连接，不要向模型或招聘网站上传我的简历。
+最后在 BOSS 职位页用插件的「仅预览筛选结果」，或在外企页仅查新。不要点快速申请、沟通、发送或任何投递按钮。告诉我已配置项、预览结果和需要我接手的步骤。无法访问扩展时请说明卡在哪里，不要猜测成功。</textarea>
+    </details>
+  </div>
   <p>先选「实习」或「全职」。在插件弹窗点「外企投递 · 同时投递 · API 设置」进入工作台。</p>
   <dl>
     <dt>简历与 AI</dt>

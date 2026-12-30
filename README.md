@@ -1,6 +1,8 @@
-# BossIntern 1.1.4 · 求职工作台
+# BossIntern 1.1.5 · 求职工作台
 
-[下载聚合版 ZIP](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.1.4/BossIntern-v1.1.4.zip)
+[下载聚合版 ZIP](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.1.5/BossIntern-v1.1.5.zip)
+
+首次设置可点「使用说明」顶部的「复制配置指令」，粘贴给能操作电脑的 AI。它可以按需协助配置并预览，不会通过复制按钮自动投递。
 
 一个扩展包含 BOSS 直聘、外企在华岗位、简历和邮件。标题栏的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter) 可打开独立的多模型练习工具和免安装包下载页。点“使用说明”查看六个板块的操作步骤，点“反馈 QQ 群”可展开查看群号和二维码。
 
