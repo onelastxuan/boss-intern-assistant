@@ -8,8 +8,13 @@ function mainland(location,country=''){
  if(c)return ['cn','chn','china','中国','中国大陆','mainland china'].includes(c)
  return /中国大陆|中国内地|^中国$|\b(?:china|cn|beijing|shanghai|guangzhou|shenzhen|hangzhou|suzhou|dalian|chengdu|wuhan|nanjing|tianjin|changsha|xian|xi.an|wuxi|xiamen|dongguan|foshan|ningbo|qingdao|hefei|chongqing|zhuhai|jinan|kunshan|shenyang|changchun|fuzhou)\b/i.test(l)||mainlandCities.some(city=>l.startsWith(city))
 }
-function eligible(j){
+function eligible(j,mode=globalThis.jobMode){
  if(!j.title||!mainland(j.city,j.country)||/香港|台湾|澳门|Hong Kong|Taiwan|Macau|Taipei/i.test(j.title))return false
+ if(mode==='full'){
+  const text=(j.title+' '+(j.type||'')).replace(/不招实习生?|非实习/g,'')
+  if(/实习|實習|兼职|临时工|\bintern(?:s|ships?)?\b|co[- ]op|part[- ]?time|contract|temporary|freelance|apprentice/i.test(text))return false
+  return /全职|正式岗|社招|校招|应届生|full[ -]?time|permanent|new grad(?:uate)?\b|graduate program/i.test(text)
+ }
  if(/非实习|不招实习|兼职|社招|internship manager|intern recruiter|非實習/i.test(j.title))return false
  return /实习|實習|\bintern(?:s|ships?|[- ]student)?\b|\bco-op\b/i.test(j.title)||/^(internship|intern|实习)$/i.test(j.type||'')
 }
@@ -19,7 +24,7 @@ function matches(j,f){
  const title=key(j.title),inc=words(f.inc)
  if(!eligible(j)||inc.length&&!inc.some(k=>title.includes(k))||words(f.exc).some(k=>title.includes(k))||words(f.ban).some(k=>key(j.company).includes(k)))return false
  if(f.degree&&/硕士|博士|大专/.test(j.degree||'')&&!/本科/.test(j.degree))return false
- if(f.min||f.max){
+ if(globalThis.jobMode!=="full"&&(f.min||f.max)){
   const m=clean(j.pay).match(/^(\d+)(?:\s*[-~–至]\s*(\d+))?\s*元?\s*\/\s*[天日]/)
   if(!m)return f.unknown
   if(+(m[2]||m[1])<f.min||f.max&&+m[1]>f.max)return false

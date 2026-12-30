@@ -49,7 +49,7 @@ function readConfigFromForm() {
     excludeCompanies: splitList(els.excludeCompanies.value),
     dailyMin: Number(els.salaryMin.value) || 0,
     dailyMax: Number(els.salaryMax.value) || 0,
-    jobType: els.jobType.value,
+    jobType: globalThis.jobMode==='full'?'全职':'实习',
     experience: els.experience.value,
     degree: '', excludeUnfunded:true,
     greeting: els.greeting.value.trim() || DEFAULT_GREETING,
@@ -179,7 +179,7 @@ async function init() {
     document.getElementById('results').open=false;
     const config=readConfigFromForm();
     if(!els.salaryMin.reportValidity()||!els.salaryMax.reportValidity())return;
-    if(config.dailyMax && config.dailyMin>config.dailyMax)return alert('最低日薪不能高于最高日薪');
+    if(config.jobType!=="全职"&&config.dailyMax && config.dailyMin>config.dailyMax)return alert('最低日薪不能高于最高日薪');
 
     await saveConfig(config);
     const r=await chrome.tabs.sendMessage(tab.id,{type:'BA_SCAN',config}).catch(()=>null);
@@ -260,7 +260,7 @@ async function init() {
     }
     const config = readConfigFromForm();
     if(!els.salaryMin.reportValidity()||!els.salaryMax.reportValidity())return;
-    if(config.dailyMax && config.dailyMin>config.dailyMax)return alert('最低日薪不能高于最高日薪');
+    if(config.jobType!=="全职"&&config.dailyMax && config.dailyMin>config.dailyMax)return alert('最低日薪不能高于最高日薪');
     if(!document.getElementById('dailyCap').reportValidity())return;
     if(!config.keywords.length)return alert('自动投递至少需要一个岗位关键词，留空时可使用预筛选');
     await saveConfig(config);

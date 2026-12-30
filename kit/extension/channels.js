@@ -7,10 +7,10 @@ if(international){
  modelChoices.push(['OpenAI GPT','https://api.openai.com/v1','gpt-4.1-mini'],['Claude','https://api.anthropic.com/v1','claude-sonnet-4-6'],['Gemini','https://generativelanguage.googleapis.com/v1beta/openai','gemini-2.5-flash'])
  linkList.push(['LinkedIn 实习搜索','https://www.linkedin.com/jobs/search/?keywords=intern'],['Gmail','https://mail.google.com/'])
 }
-document.getElementById('editionTitle').textContent='求职工作台 · '+(international?'国际版':'国内版')
+document.getElementById('editionTitle').textContent='求职工作台 · '+'渠道与资料'
 document.getElementById('helpMode').textContent=international?'沿用浏览器网络。自动模式查新时检测 Greenhouse，失败只查国内。LinkedIn 为手动入口。':'仅查国内招聘源。先选城市，再预览岗位。邮箱可导出草稿或配置邮件组件。'
 for(const [label,url] of linkList){
- const a=document.createElement('a');a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.marginRight='14px';links.append(a)
+ const a=document.createElement('a');if(/实习|牛客/.test(label))a.className='internOnly';a.textContent=label;a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.style.marginRight='14px';links.append(a)
 }
 modeBox.value=international?(localStorage.getItem('channelMode')||'auto'):'cn'
 modeBox.onchange=()=>{localStorage.setItem('channelMode',modeBox.value);networkState.textContent='下次查新生效'}

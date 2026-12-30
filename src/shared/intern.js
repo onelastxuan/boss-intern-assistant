@@ -25,6 +25,11 @@ const InternRules = (() => {
     const schedule=/[1-7]天\/周/.test(card)&&/[1-9]\d*个月/.test(card);
     return /实习/.test(all)||schedule?'':'未确认实习';
   }
+  function fullReason(job,detail){
+    const text=(job.title+' '+job.text+' '+(job.salary||'')).normalize('NFKC')
+    if(/兼职|临时工|part[- ]?time|实习|實習|\bintern(?:ship)?\b|[1-7]天\/周|元\/天/i.test(text.replace(/不招实习生?|非实习/g,''))||/实习岗位|仅限在校|实习期间|实习时长/.test(detail?.description||''))return '不符合全职要求'
+    return /全职|社招|校招|正式岗|应届生|非实习|[0-9]+年(?:以上|以内|经验)|\d+\s*[-~至]\s*\d+年|\d+(\.\d+)?\s*[-~至]\s*\d+(\.\d+)?\s*[kK]|full[ -]?time/i.test(text)?'':'未确认全职'
+  }
   function dailySalary(value){
     // BOSS salary font uses U+E031 for zero, U+E032 for one, etc.
     const text=String(value??'').normalize('NFKC')
@@ -38,8 +43,8 @@ const InternRules = (() => {
 
     if(/数据标注|数据采集员|标注员|纯标注|内容运营|社群运营|助播/.test(title))return '标注、采集或纯运营';
     if(sales.test(title)||duties.test(title)||/hr|人力|招聘|客服/.test(title))return '销售、拓客或招聘';
-    if(/兼职|社招|全职岗位|非实习|不招实习|限27届|劳务派遣|外包岗位/.test(title))return '岗位性质或届别不符';
-    if(cfg.dailyMin||cfg.dailyMax){
+    if(cfg.jobType!=="全职"&&/兼职|社招|全职岗位|非实习|不招实习|限27届|劳务派遣|外包岗位/.test(title))return '岗位性质或届别不符';
+    if(cfg.jobType!=="全职"&&(cfg.dailyMin||cfg.dailyMax)){
       const pay=dailySalary(job.salary).match(/^(\d+(?:\.\d+)?)(?:[-~至–—](\d+(?:\.\d+)?))?元\/[天日]$/);
       if(!pay)return '无法确认日薪';
       const low=Number(pay[1]),high=Number(pay[2]||pay[1]);
@@ -47,7 +52,7 @@ const InternRules = (() => {
       if(high<(cfg.dailyMin||0)||cfg.dailyMax&&low>cfg.dailyMax)return '日薪不符合 '+job.salary;
     }
     if(/未融资/.test(job.text||'')||/未融资/.test(detail?.companyInfo||''))return '公司未融资';
-    const reason=internReason(title,job.text);
+    const reason=cfg.jobType==="全职"?fullReason(job,detail):internReason(title,job.text);
     if(reason)return reason;
 
     const hit=(list,str)=>list?.find(w=>normalize(w)&&str.includes(normalize(w)));
@@ -72,10 +77,10 @@ const InternRules = (() => {
     if(!preferredAI&&!sizes.length&&!job.filters?.scale)return '未确认公司规模';
     return '';
   }
-  function url(city,query){
+  function url(city,query,kind){
     const code=city==='上海'?'101020100':city==='北京'?'101010100':city;
     const u=new URL('https://www.zhipin.com/web/geek/jobs');
-    u.search=new URLSearchParams({...(/^\d{9}$/.test(code)?{city:code}:{}),jobType:'1902',stage:'802,803,804,805,806,807,808',industry:Object.values(industries).join(','),scale:'304,305,306',query:query.trim()});
+    u.search=new URLSearchParams({...(/^\d{9}$/.test(code)?{city:code}:{}),jobType:kind==='全职'?'1901':'1902',stage:'802,803,804,805,806,807,808',industry:Object.values(industries).join(','),scale:'304,305,306',query:query.trim()});
     return u.href.replace(/([?&](?:scale|industry)=)[^&]+/g, part=>part.replaceAll('%2C',','));
   }
   function migrate(old={}){

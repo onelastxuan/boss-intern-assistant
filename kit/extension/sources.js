@@ -23,8 +23,8 @@ function posting(site,c,x){
  if(!locations.every(l=>l&&mainland(l,country)&&clean(l).split(/\s*(?:[;；|/、]|\s+or\s+)\s*/i).every(v=>mainland(v)||(!gh&&country&&locations.length===1&&v===city&&mainland(v,country))||/^(remote|hybrid|on.site)$/i.test(v))))return null
  const url=gh?'https://job-boards.greenhouse.io/'+c+'/jobs/'+id:'https://jobs.lever.co/'+c+'/'+id+'/apply'
  const title=clean(gh?x.title:x.text).replace(/_+/g,' ')
- if(/^(?:full[ -]?time|permanent)$/i.test(cat.commitment||'')&&!/实习|\bintern(ship)?\b/i.test(title))return null
- const j={site,id:(gh?'gh:':'lv:')+c+':'+id,title,company:clean(x.company_name)||c,city,country,type:gh?'':clean(cat.commitment),url}
+ if(globalThis.jobMode!=='full'&&/^(?:full[ -]?time|permanent)$/i.test(cat.commitment||'')&&!/实习|\bintern(ship)?\b/i.test(title))return null
+ const j={site,id:(gh?'gh:':'lv:')+c+':'+id,title,company:clean(x.company_name)||c,city,country,type:gh?clean(x.metadata?.find?.(m=>/^(employment type|job type)$/i.test(m.name))?.value):clean(cat.commitment),url}
  return eligible(j)?j:null
 }
 async function fetchBoard(site,c){

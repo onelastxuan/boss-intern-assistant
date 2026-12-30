@@ -14,7 +14,8 @@ $('provider').onchange()
 async function restoreSlot(){
  const slot=val('slotType')
  const d=await chrome.storage.local.get(['bio:'+slot,'filename:'+slot])
- $('bio').value=d['bio:'+slot]||''
+ if(slot!==val('slotType'))return
+ $('bio').value=d['bio:'+slot]||'';invalidateMail()
  sayHub(d['filename:'+slot]||'此方向尚未导入 PDF')
 }
 $('slotType').onchange=restoreSlot
@@ -30,17 +31,21 @@ deskReady.then(async()=>{
  }
  $('goal').value=goal||''
 })
-hubAction('readPdf',async()=>{
- const f=$('resumePDF').files[0],slot=val('slotType')
- if(!f||f.size>1800000)throw Error('请选择 1.8 MB 以内的 PDF')
- const data=new Uint8Array(await f.arrayBuffer())
- if(!validPDF(data))throw Error('文件格式错误')
+async function pdfText(data){
  const pdfjs=await import('./pdf/pdf.min.mjs')
  pdfjs.GlobalWorkerOptions.workerSrc=chrome.runtime.getURL('pdf/pdf.worker.min.mjs')
  const doc=await pdfjs.getDocument({data:data.slice(),isEvalSupported:false}).promise
  let text=''
  for(let i=1;i<=Math.min(doc.numPages,6);i++)text+=(await(await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+'\n'
  await doc.destroy()
+ return text
+}
+hubAction('readPdf',async()=>{
+ const f=$('resumePDF').files[0],slot=val('slotType')
+ if(!f||f.size>1800000)throw Error('请选择 1.8 MB 以内的 PDF')
+ const data=new Uint8Array(await f.arrayBuffer())
+ if(!validPDF(data))throw Error('文件格式错误')
+ const text=await pdfText(data)
  let raw=''
  for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192))
  const key='pdf:'+slot
@@ -51,9 +56,9 @@ hubAction('readPdf',async()=>{
  const skills=[...new Set(text.match(/Python|SQL|JavaScript|Java|C\+\+|Spring|Excel|Power BI|RAG|Agent|PyTorch|Pandas|Vue|React|Tableau|Linux/gi)||[])]
  const bio=skills.length?'我的简历中涉及 '+skills.slice(0,7).join('、')+'，期待有机会进一步交流。':''
  await chrome.storage.local.set({[key]:btoa(raw),['filename:'+slot]:f.name,['bio:'+slot]:bio,prefs:values(),slotType:slot})
- $('slotType').value=slot;$('bio').value=bio
+ $('slotType').value=slot;$('bio').value=bio;invalidateMail()
  imported.add(slot);showFiles(await chrome.storage.local.get(null));render()
- sayHub('已导入 '+f.name+'。请核对左侧姓名、电话、邮箱及上方摘要。'+(!text.trim()?'扫描件未提取到文字。':''))
+ sayHub('已导入 '+f.name+'。请核对上方姓名、电话、邮箱及上方摘要。'+(!text.trim()?'扫描件未提取到文字。':''))
 })
 hubAction('useBoss',async()=>{
  if(!val('bio'))throw Error('请先填写个人介绍')
@@ -63,7 +68,7 @@ hubAction('useBoss',async()=>{
  sayHub('已存入 BOSS 弹窗的话术草稿，仅供手动使用。')
 })
 hubAction('openBoss',()=>chrome.tabs.create({url:'https://www.zhipin.com/web/geek/job'}))
-async function aiRun(test){
+async function connectAI(){
  const root=val('apiRoot'),model=val('modelName'),key=val('apiSecret'),goal=val('goal')
  const u=new URL(apiTarget(root))
  if(!model||(!key&&u.protocol==='https:'))throw Error('请填写模型和对应的 API Key')
@@ -71,33 +76,102 @@ async function aiRun(test){
  await chrome.storage.session.set({modelAuth:{[root]:key}})
  await chrome.storage.local.set({modelSettings:[$('provider').selectedIndex,root,model],goal})
  sayHub('正在请求 '+u.hostname)
- if(test){const answer=await askModel(root,key,model,'只回复 OK');sayHub('接口已响应 · '+answer.slice(0,60));return}
+ return prompt=>askModel(root,key,model,prompt)
+}
+async function aiRun(test){
+ const request=await connectAI()
+ const goal=val('goal'),role=globalThis.jobMode
+ if(test){const answer=await request('只回复 OK');sayHub('接口已响应 · '+answer.slice(0,60));return}
  if(!goal||$('batchRun').disabled)throw Error('请先填写筛选条件并等待当前批次结束')
  const rows=visible().filter(j=>!done.has(j.id)&&(!selected.size||selected.has(j.id)))
  if(!rows.length)throw Error('请先查新或放宽筛选条件')
  const chosen=[]
  for(let i=0;i<rows.length;i+=40){
   const batch={token:crypto.randomUUID(),rows:rows.slice(i,i+40)}
-  const msg=museText(batch).replace('候选人',()=>goal)
-  const result=await askModel(root,key,model,msg)
+  const msg=museText(batch).replace('候选人',()=>maskContact(goal)+'，简介：'+maskContact(val('bio')))
+  const result=await request(msg)
   chosen.push(...readMuse(result,batch))
  }
+ if(role!==globalThis.jobMode)throw Error('模式已切换，请重新筛选')
  if($('batchRun').disabled)throw Error('投递中，暂不改变勾选')
  selected=new Set(chosen.map(x=>x.id));render();sayHub('已筛选 '+rows.length+' 岗，保留 '+selected.size+' 岗，尚未投递。')
 }
 hubAction('pingAI',()=>aiRun(true));hubAction('selectAI',()=>aiRun(false))
-let mailing
-for(const id of ['bio','addresses','subjectRole','slotType','full','email','phone','resumePDF'])$(id).addEventListener('input',()=>{mailing=null;$('previewMail').textContent=''})
-hubAction('draftMail',async()=>{
- mailing=null;$('previewMail').textContent=''
- const d=await chrome.storage.local.get(null),slot=val('slotType'),pdf=d['pdf:'+slot]
- if(!pdf||!val('full')||!val('bio')||!val('email'))throw Error('请核对所选方向的 PDF、姓名、简介和邮箱')
- const rows=mailRows(val('addresses'),val('subjectRole')).filter(x=>!d['sent:'+x.to])
- if(!rows.length)throw Error('全部收件人已有发送或待核实记录')
- const list=rows.map(x=>({to:x.to,subject:'应聘 '+x.title+' - '+val('full'),body:'您好！\r\n\r\n我希望申请贵公司的'+x.title+'岗位。'+val('bio')+'\r\n随信附上简历，感谢您的时间。\r\n\r\n'+[val('full'),val('phone'),val('email')].filter(Boolean).join('\r\n')}))
- $('previewMail').textContent=d['filename:'+slot]+'\n'+list.map(x=>[x.to,x.subject,x.body].join('\n')).join('\n——\n')
- mailing={list,pdf,slot,from:val('email')}
+
+const jobKind=()=>globalThis.jobMode==='full'?'全职':'实习'
+function reviewAI(){
+ return confirm('将简历文字或简介、意向发往 '+new URL(apiTarget(val('apiRoot'))).origin+'。常见手机号和邮箱会被遮盖，其他个人信息可能保留。继续？')
+}
+hubAction('analyzeCV',async()=>{
+ if(!reviewAI())return
+ const rev=mailRev,slot=val('slotType'),request=await connectAI()
+ const key='pdf:'+slot,pdf=(await chrome.storage.local.get(key))[key]
+ if(!pdf)throw Error('请先导入当前方向的 PDF')
+ const text=await pdfText(Uint8Array.from(atob(pdf),x=>x.charCodeAt(0)))
+ if(!text.trim())throw Error('未提取到文字，请换用文字版 PDF')
+ const result=readAnswer(await request(cvPrompt(text,jobKind(),val('goal'))))
+ const words=getWords(result)
+ if(typeof result.analysis!=='string'||typeof result.bio!=='string'||!result.bio.trim())throw Error('未获得有效分析')
+ if(rev!==mailRev||pdf!==(await chrome.storage.local.get(key))[key])throw Error('资料已改变，请重新分析')
+ if(confirm('替换当前方向的个人介绍？\n'+result.bio)){
+  $('bio').value=result.bio;$('bio').dispatchEvent(new Event('input'))
+ }
+ $('cvInsight').textContent=result.analysis+'\n推荐词：'+words.join('、')+'\n建议简介：'+result.bio
+ sayHub('分析完成，请核对经历和技能。')
 })
+hubAction('suggestWords',async()=>{
+ if(!val('bio'))throw Error('请先填写简介')
+ if(!reviewAI())return
+ const rev=mailRev,request=await connectAI()
+ const words=getWords(readAnswer(await request(cvPrompt(val('bio'),jobKind(),val('goal')))))
+ const w=$('bossFrame').contentWindow
+ await w.bossReady
+ const el=w.document.getElementById('keywords')
+ if(!el||rev!==mailRev)throw Error('资料已改变或页面未就绪')
+ if(confirm('替换 BOSS 岗位关键词？\n'+words.join('、'))){
+  el.value=words.join(', ');el.dispatchEvent(new w.Event('change',{bubbles:true}))
+  sayHub('已填写 BOSS 筛选词，未启动沟通。')
+ }
+})
+let mailing,mailRev=0,stopped=false,sending=false
+function showDirect(){
+ const slot=val('slotType'),rev=mailRev
+ $('directSend').disabled=true
+ try{
+  const rows=directRows(val('addresses'),val('subjectRole'))
+  chrome.storage.local.get(['filename:'+slot,...rows.map(x=>'sent:'+x.to)]).then(d=>{
+   if(rev!==mailRev)return
+   const n=rows.filter(x=>!d['sent:'+x.to]).length
+   $('directInfo').textContent=(val('email')||'未填邮箱')+' · '+(d['filename:'+slot]||'缺少 PDF')+' · 待发 '+n+' 封 · '+($('directAI').checked?'AI 写信，内容未经核对':'本地模板')
+   $('directSend').disabled=sending||!$('directOK').checked||!n||!d['filename:'+slot]||!val('email')||!val('full')||!val('bio')
+  })
+ }catch(e){$('directInfo').textContent=e.message}
+}
+function invalidateMail(){
+ mailRev++;mailing=null;$('previewMail').textContent='';$('cvInsight').textContent=''
+ $('directOK').checked=false;showDirect()
+}
+for(const id of ['bio','addresses','subjectRole','slotType','full','email','phone','resumePDF','directAI','goal','apiRoot','apiSecret','modelName','provider','configImport'])$(id).addEventListener('input',invalidateMail)
+$('directOK').onchange=showDirect
+$('mailBlock').ontoggle=showDirect
+async function makeDraft(useAI,direct=false,connected=null){
+ const rev=mailRev
+ mailing=null;$('previewMail').textContent=''
+ const request=connected||(useAI?await connectAI():null)
+ const d=await chrome.storage.local.get(null),slot=val('slotType'),pdf=d['pdf:'+slot]
+ if(!pdf||!val('full')||!val('bio')||!val('email')||!$('email').checkValidity())throw Error('请核对所选方向的 PDF、姓名、简介和邮箱')
+ const rows=(direct?directRows:mailRows)(val('addresses'),val('subjectRole')).filter(x=>!d['sent:'+x.to])
+ if(!rows.length)throw Error('全部收件人已有发送或待核实记录')
+ const bodies=request?await writeLetters(request,rows,val('bio'),jobKind()):null
+ if(rev!==mailRev||stopped&&sending)throw Error('已停止或资料已更改，请重试')
+ const list=rows.map((x,i)=>({to:x.to,subject:'应聘 '+x.title+' - '+val('full'),body:(bodies?bodies[i]:'您好！\r\n\r\n我希望申请贵公司的'+x.title+'岗位。'+val('bio')+'\r\n随信附上简历，感谢您的时间。')+'\r\n\r\n'+[val('full'),val('phone'),val('email')].filter(Boolean).join('\r\n')}))
+ const pack={list,pdf,slot,from:val('email'),rev}
+ if(direct)return pack
+ $('previewMail').textContent=d['filename:'+slot]+'\n'+list.map(x=>[x.to,x.subject,x.body].join('\n')).join('\n——\n')
+ mailing=pack;sayHub('已生成 '+list.length+' 封，尚未发送。')
+}
+hubAction('draftMail',()=>makeDraft(false))
+hubAction('aiMail',()=>makeDraft(true))
 const b64mail=s=>btoa(unescape(encodeURIComponent(s)))
 hubAction('exportMail',()=>{
  if(!mailing)throw Error('请先整理并预览')
@@ -110,17 +184,27 @@ hubAction('exportMail',()=>{
  }
  sayHub('已请求下载草稿，未发送。多文件下载可能需要浏览器许可。')
 })
-hubAction('sendMail',async()=>{
- const pack=mailing
- if(!pack)throw Error('请先整理并预览')
+async function deliverMail(direct){
+ if(sending)return
+ if(direct&&!$('directOK').checked)throw Error('请先允许免预览')
+ $('directOK').checked=false;$('directOK').disabled=true;$('directSend').disabled=true
+ sending=true;stopped=false;$('cancelMail').disabled=false
+ try{
+ const pending=mailing,rev=mailRev
+ const ai=direct&&$('directAI').checked
+ const request=ai?await connectAI():null
+ if(!direct&&!pending)throw Error('请先整理并预览')
  const host='cn.internkit.mail'
- const status=await chrome.runtime.sendNativeMessage(host,{check:true})
- if(!status.from||status.from.toLowerCase()!==pack.from.toLowerCase())throw Error('邮件组件的发件地址与申请邮箱不一致')
- if(!confirm('由 '+status.from+' 向以下邮箱逐封发送预览内容和 PDF？\n'+pack.list.map(x=>x.to).join('\n')))return
+ const status=await chrome.runtime.sendNativeMessage(host,{check:true}).catch(()=>{throw Error('邮件组件未连接，请运行安装包中的 setup.cmd 配置邮箱')})
+ if(stopped||rev!==mailRev)throw Error('已停止或资料已更改，请重试')
+ if(!status.from||status.from.toLowerCase()!==val('email').toLowerCase())throw Error('邮件组件的发件地址与申请邮箱不一致')
+ const pack=direct?await makeDraft(ai,true,request):pending
+ if(!direct&&!confirm('由 '+status.from+' 向以下邮箱逐封发送预览内容和 PDF？\n'+pack.list.map(x=>x.to).join('\n')))return
  let sent=0
  await navigator.locks.request('internkit-mail',async()=>{
  for(const msg of pack.list){
   const k='sent:'+msg.to,p='pdf:'+pack.slot,d=await chrome.storage.local.get([k,p])
+  if(stopped||pack.rev!==mailRev)break
   if(d[k])continue
   if(d[p]!==pack.pdf)throw Error('简历已变更，请重新预览')
   await chrome.storage.local.set({[k]:'待核实'})
@@ -129,5 +213,12 @@ hubAction('sendMail',async()=>{
   await chrome.storage.local.set({[k]:new Date().toISOString()});sent++;sayHub('SMTP 已接收 '+sent+' 封')
  }
  })
- mailing=null;sayHub('本次 SMTP 接收 '+sent+' 封。请在邮箱核对退信。')
+ mailing=null;sayHub((stopped||mailRev!==pack.rev?'已停止。':'')+'本次 SMTP 接收 '+sent+' 封。请在邮箱核对退信。')
+ }finally{sending=false;$('directOK').disabled=false;$('cancelMail').disabled=true;showDirect()}
+}
+$('cancelMail').onclick=()=>{stopped=true;sayHub('正在停止，已交给邮箱的邮件无法撤回。')}
+hubAction('sendMail',()=>deliverMail(false))
+$('directSend').onclick=()=>deliverMail(true).catch(e=>sayHub(e.message))
+chrome.storage.onChanged.addListener((changes,area)=>{
+ if(area==='local'&&changes['pdf:'+val('slotType')])invalidateMail()
 })

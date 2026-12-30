@@ -208,8 +208,8 @@ async function wdOpen(force=false,opened=[]){
  for(const raw of $('sites').value.split(/\s+/).filter(Boolean)){
   if(!isWD(raw))throw Error('请填写有效的 Workday 招聘站 HTTPS 地址')
   const u=new URL(raw)
-  if(!force&&tabs.some(t=>isWD(t.url)&&new URL(t.url).host===u.host&&new URL(t.url).pathname.endsWith(u.pathname)&&!/\/job\/|\/apply|\/login/i.test(t.url)))continue
-  if(!u.searchParams.has('q'))u.searchParams.set('q','intern')
+  if(!force&&tabs.some(t=>isWD(t.url)&&(globalThis.jobMode==='full'?new URL(t.url).searchParams.get('q')!=='intern':new URL(t.url).searchParams.get('q')==='intern')&&new URL(t.url).host===u.host&&new URL(t.url).pathname.endsWith(u.pathname)&&!/\/job\/|\/apply|\/login/i.test(t.url)))continue
+  if(globalThis.jobMode==='full'){if(u.searchParams.get('q')==='intern')u.searchParams.delete('q')}else if(!u.searchParams.has('q'))u.searchParams.set('q','intern')
   const tab=await chrome.tabs.create({url:u.href,active:force});opened.push({id:tab.id,url:u.href})
  }
 }
@@ -272,18 +272,17 @@ function ingest(rows){
   const key=identity(j.id)
   if(!key||!j.title||(!j.city&&!j.country))continue
   if(seen.has(key)){duplicates++;skipped++;continue}
-  seen.add(key)
   if(!eligible(j)){
    if(/实习|\bintern(?:s|ship)?\b/i.test(j.title+' '+j.type)&&!mainland(j.city,j.country))outside++
    continue
   }
-  jobs.set(j.id,j);fresh.add(j.id);added++
+  seen.add(key);jobs.set(j.id,j);fresh.add(j.id);added++
  }
  return {added,matched:added,duplicates,outside}
 }
 async function scan(next,onlyNewSites=false){
  if(scanning)return
- if(+$('max').value&&+$('min').value>+$('max').value)throw Error('最低日薪不能高于最高日薪')
+ if(globalThis.jobMode!=='full'&&+$('max').value&&+$('min').value>+$('max').value)throw Error('最低日薪不能高于最高日薪')
  liveTitles.clear();fresh.clear();skipped=0
  scanning=true
  for(const k of ['scan','more','clear'])$(k).disabled=true
@@ -314,12 +313,12 @@ async function scan(next,onlyNewSites=false){
    cursors.set(key,end?-1:pos)
    await persist()
    render()
-   update(name,(restart?'从头查新 · ':'')+'读取 '+count+' · 新增大陆实习 '+added+(excluded?' · 地区排除 '+excluded:'')+(end?' · 已读完':' · 已读至 '+pos))
+   update(name,(restart?'从头查新 · ':'')+'读取 '+count+' · 新增大陆岗位 '+added+(excluded?' · 地区排除 '+excluded:'')+(end?' · 已读完':' · 已读至 '+pos))
    if(end||r.added)break
   }
  }
  try{
-  const overseas=await useOverseas();
+  const overseas=await useOverseas();if(!overseas&&globalThis.jobMode==='full')throw Error('全职查新需要启用外企来源并检查网络')
   if(overseas)for(const [key,site] of [['gh','Greenhouse'],['lv','Lever']]){
    for(const c of new Set($(key).value.trim().split(/[,，\s]+/).filter(Boolean))){
     const name=site+' · '+c
@@ -327,7 +326,7 @@ async function scan(next,onlyNewSites=false){
      const {count,rows}=await fetchBoard(site,c)
      for(const j of rows)liveTitles.set(j.id,j.title)
      const r=ingest(rows);read+=count
-     update(name,'读取 '+count+' · 大陆实习 '+rows.length+' · 重复 '+r.duplicates+' · 新增 '+r.added)
+     update(name,'读取 '+count+' · 大陆岗位 '+rows.length+' · 重复 '+r.duplicates+' · 新增 '+r.added)
      render();await persist()
     })
    }
@@ -337,11 +336,12 @@ async function scan(next,onlyNewSites=false){
    const n='SmartRecruiters · '+c
    track(n,()=>pages(n,'sr:'+c,100,o=>sr(c,o)))
   }
-  if($('appid').value&&$('secret').value){
+  if(globalThis.jobMode==='full')update('全职','仅查支持全职的渠道')
+  else if($('appid').value&&$('secret').value){
    const keyword=$('sxq').value.trim()
    track('实习僧',()=>pages('实习僧','sx:'+keyword,30,async o=>(await sx('intern/search',{keyword,page:Math.floor(o/30)+1,limit:30})).map(fromSX)))
   }else update('实习僧','未填写商户凭据，本轮跳过')
-  if(!next)track('牛客首页',async()=>{
+  if(globalThis.jobMode!=='full'&&!next)track('牛客首页',async()=>{
    const rows=await nc(),r=ingest(rows)
    read+=rows.length
    await persist()
@@ -353,7 +353,7 @@ async function scan(next,onlyNewSites=false){
    if(overseas)await wdOpen(false,opened).catch(e=>update('Workday',e.message))
    const tabs=await chrome.tabs.query({})
    const ncURL='https://www.nowcoder.com/jobs/intern/center'
-   if(!tabs.some(t=>(t.pendingUrl||t.url||'').startsWith(ncURL))){
+   if(globalThis.jobMode!=='full'&&!tabs.some(t=>(t.pendingUrl||t.url||'').startsWith(ncURL))){
     try{const t=await chrome.tabs.create({url:ncURL,active:false});tabs.push({id:t.id,url:ncURL})}
     catch(e){update('牛客列表',e.message)}
    }
@@ -362,6 +362,7 @@ async function scan(next,onlyNewSites=false){
    let n=0,w=0
    for(const t of tabs){
     const u=t.pendingUrl||t.url
+    if(globalThis.jobMode==='full'&&u?.startsWith(ncURL))continue
     if(!overseas&&!u?.startsWith(ncURL))continue
     if(!allowed(u)||/\/job\/|\/jobs\/detail\/|\/apply|\/login/i.test(u))continue
     if(!isWD(u)&&!u.includes('careers.smartrecruiters.com')&&!u.includes('/jobs/intern/center'))continue
@@ -474,7 +475,7 @@ async function init(){
  for(const key of Object.keys(receipts))if(key.startsWith('receipt:'))done.add(key.slice(8))
  for(const id of [...(data.seenIds||[]),...done,...(data.savedJobs||[]).map(j=>j.id)])if(identity(id))seen.add(identity(id))
  for(const id of data.freshIds||[])fresh.add(id)
- for(const j of data.savedJobs||[])if(eligible(j))jobs.set(j.id,j)
+ for(const j of data.savedJobs||[])if(eligible(j,"full")||eligible(j,"intern"))jobs.set(j.id,j)
  for(const [k,v] of data.positions||[])cursors.set(k,v)
  selected=new Set(data.queue||[])
  if(data.boardId)boardId=data.boardId

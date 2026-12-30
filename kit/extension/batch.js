@@ -32,7 +32,7 @@ async function batchAttempt(item){
 function showBatch(rows){
  $('batchRows').replaceChildren(...rows.map(r=>el('div',r.label+' · '+r.state)))
 }
-async function startBatch(lock){
+async function startBatch(lock,boss=null){
  if(!lock)throw Error('另一个窗口正在投递')
  if(scanning||busy)throw Error('请等待当前操作结束')
  const p=values(),contact=Object.fromEntries(fields.map(k=>[k,p[k]]))
@@ -45,7 +45,9 @@ async function startBatch(lock){
  })
  if(!items.length)throw Error('请先勾选岗位或全选筛选结果')
  const valid=items.filter(i=>!i.skip)
- if(valid.length&&!confirm('正式批量投递 '+valid.length+' 岗，上传对应简历和联系方式 '+p.email+'。校验通过即提交。\n'+valid.map(i=>i.label).join('\n')))return
+ if(boss&&!valid.length)throw Error('请勾选有可用 PDF 且未投的 Greenhouse 或 Lever 岗位')
+ if(valid.length&&!confirm((globalThis.jobMode==='full'?'【全职】':'【实习】')+(boss?boss.summary+'\n同时启动外企队列。\n':'')+'正式批量投递 '+valid.length+' 岗，上传对应简历和联系方式 '+p.email+'。校验通过即提交。\n'+valid.map(i=>i.label).join('\n')))return
+ if(boss)await boss.launch()
  let stop=false
  const rows=items.map(i=>({id:i.id,label:i.label,state:'排队中'}))
  const save=async()=>{showBatch(rows);await chrome.storage.local.set({batchReport:rows})}

@@ -23,7 +23,7 @@ async function searchCities(codes){
  if(codes.length>8&&!confirm('即将打开 '+codes.length+' 个城市搜索页，继续吗？'))return
  const cfg=readConfigFromForm()
  await saveConfig(cfg)
- for(const code of codes)await chrome.tabs.create({url:InternRules.url(code,cfg.query),active:false})
+ for(const code of codes)await chrome.tabs.create({url:InternRules.url(code,cfg.query,cfg.jobType),active:false})
  cityEl('cityInfo').textContent='已在后台打开 '+codes.length+' 个搜索页'
 }
 async function changeCities(list){

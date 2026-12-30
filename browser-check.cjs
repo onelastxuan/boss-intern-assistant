@@ -46,8 +46,8 @@ async function check(name,edition){
   const probe=await send('Runtime.evaluate',{contextId:world,expression:`(async()=>{await bossStore.set({ba_daily:{attempts:7},internBatch200:['fake']});return [(await bossStore.get('ba_daily')).ba_daily.attempts,(await bossStore.get('internBatch200')).internBatch200[0],InternRules.activity('今日活跃')]})()`,awaitPromise:true,returnByValue:true})
   if(probe.result.value?.join()!=='7,fake,今日')throw Error(probe.exceptionDetails?.exception.description||'bridge')
   console.log(name,edition,popup,board,'offline + storage OK',errors)
-  if(errors.length||popup[1]!=='100'||!popup[3]||board[1]!== (edition==='CN'?4:7))process.exitCode=1
+  if(errors.length||popup[1]!=='100'||!popup[3]||board[1]!== 7)process.exitCode=1
  }catch(e){console.log(name,edition,e.message.slice(0,180),errors);process.exitCode=1}
  finally{await call('Browser.close').catch(()=>{});await delay(400);if(proc.exitCode===null)proc.kill()}
 }
-Promise.all(Object.keys(browsers).map(async name=>{for(const edition of ['CN','Global'])await check(name,edition)}))
+Promise.all(Object.keys(browsers).map(async name=>{for(const edition of ['Unified'])await check(name,edition)}))

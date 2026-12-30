@@ -396,7 +396,7 @@
   function filterList(){
     const url=new URL(location.href);
     if(lastSearch!==url.search){lastSearch=url.search;showAll=false}
-    const active=['1902','4'].includes(url.searchParams.get('jobType'))||selectedFilters().intern;
+    const active=url.searchParams.get('jobType')!=='1901'&&(['1902','4'].includes(url.searchParams.get('jobType'))||selectedFilters().intern);
     if(!active){
       document.querySelectorAll('[data-boss-intern-skip]').forEach(c=>c.removeAttribute('data-boss-intern-skip'));
       badge?.remove();

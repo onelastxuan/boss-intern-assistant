@@ -1,0 +1,21 @@
+#hub input[hidden],[hidden]{display:none!important}
+#modes,#queueBar,#bossPanel,#hub,main{width:94%;max-width:1360px;margin:16px auto}
+#modes{display:flex;gap:6px;flex-wrap:wrap}
+#modes button,#stopBoth{border:1px solid #cddade;background:white;color:#31515b;padding:10px 18px;border-radius:9px}
+#modes [aria-pressed=true],#runBoth{background:#086e63;color:white;border-color:#086e63}
+#queueBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:14px 20px;background:#e5f5f1;border-radius:12px}
+#bothNote{flex-basis:100%}
+#bossPanel{max-width:868px;background:white;border-radius:12px;overflow:hidden}
+#bossFrame{width:100%;height:75vh;display:block;border:0}
+#hub #importStatus{color:#155e54;overflow-wrap:anywhere}
+body[data-view=boss] :is(#hub,main,#fill),body[data-view=settings] :is(main,#bossPanel,#fill,#channels,#networkState),body[data-view=jobs] #bossPanel,body:not([data-view=both]) #queueBar,body:not([data-view=settings]) #mailBlock{display:none}
+body[data-view=both] #bossFrame{height:400px}
+body[data-view=both] #bossPanel{max-width:1360px}
+@media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
+
+#mailBlock fieldset{margin:16px 0 0;border:1px solid #c7ddd8;border-radius:10px;padding:12px 16px;background:#f6fbfa}
+#mailBlock legend{font-weight:650;color:#175950}
+#directInfo{margin:10px 4px;overflow-wrap:anywhere}
+#hub pre{font:inherit;overflow-wrap:anywhere}
+#hub #directSend:disabled{cursor:not-allowed}
+#hub input[type=checkbox]{vertical-align:middle}

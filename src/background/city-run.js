@@ -9,7 +9,7 @@
  async function open(q){
   q.token=crypto.randomUUID()
   q.status='加载中'
-  q.url=InternRules.url(q.config.cities[q.index],q.config.query)
+  q.url=InternRules.url(q.config.cities[q.index],q.config.query,q.config.jobType)
   q.limit=Math.min(q.perCity,q.config.maxApplications-q.total)
   await save(q)
   try{await chrome.tabs.update(q.tab,{url:q.url})}

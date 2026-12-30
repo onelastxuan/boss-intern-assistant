@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "求职工作台 · 国内模型版",
   "version": "1.2.0",
-  "description": "外企在华实习、BOSS 沟通、简历邮件与可选模型筛选",
+  "description": "在华实习与全职岗位、BOSS 沟通、简历邮件与可选模型筛选",
   "permissions": [
     "storage",
     "scripting",

@@ -7,3 +7,23 @@
 .qq-box button{background:#edf7f5;color:#076259;font-size:12px;margin:4px;padding:4px 8px;border:0;border-radius:5px;cursor:pointer}
 .qq-art{width:222px;height:222px;overflow:hidden;margin:2px auto;position:relative}
 .qq-art img{display:block;position:absolute;width:300.6667px;height:340px;max-width:none;left:-42px;top:-84px}
+header{position:relative}
+header .qq-feedback{margin:0;padding:0;border:0;position:relative;flex:none}
+header .qq-feedback>summary{list-style:none;border:1px solid #ffffff47;color:#d3f1ed;border-radius:20px;padding:4px 10px;font-weight:400}
+header .qq-feedback>summary::-webkit-details-marker{display:none}
+header .qq-feedback>summary:hover,header .qq-feedback[open]>summary{background:#ffffff16;color:white;text-decoration:none}
+header .qq-box{position:absolute;right:0;top:100%;width:256px;box-shadow:0 8px 25px #14273528;z-index:1000}
+header .subtitle{padding-right:91px}
+header h1:only-of-type:first-child ~ p.subtitle{font-size:11px}
+header:has(.subtitle) .qq-feedback{position:absolute;right:12px;top:11px}
+@media (min-width:440px){
+ body:has(.subtitle){width:100%;max-width:850px;margin:auto}
+}
+.roleSwitch:not([hidden]){display:flex;align-items:center;gap:4px;padding:10px 16px;background:white;border-bottom:1px solid #dde6e7}
+.roleSwitch button{flex:none;padding:6px 17px;background:#f0f4f6;border:0;border-radius:7px;color:#475965;cursor:pointer}
+.roleSwitch button[aria-pressed=true]{background:#096c63;color:white}
+.roleSwitch span{font-size:12px;color:#567;margin-left:9px}
+html[data-kind=full] :is(.internOnly,#nc){display:none!important}
+@media(min-width:800px){.roleSwitch{padding-left:5%}}
+
+[hidden]{display:none!important}
