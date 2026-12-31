@@ -5,7 +5,7 @@
  ui.className='roleSwitch'
  ui.innerHTML='<button type="button" data-kind="intern">实习</button><button type="button" data-kind="full">全职</button><span></span>'
  document.querySelector('header').after(ui)
- if(embedded)ui.hidden=true
+ if(embedded){ui.hidden=true;document.body.classList.add('embedded')}
  const current=()=>localStorage.getItem('bossInternMode')==='full'?'full':'intern'
  function draw(mode){
   globalThis.jobMode=mode

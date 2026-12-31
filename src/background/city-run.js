@@ -18,7 +18,11 @@
  function matches(q,url){
   if(!url)return false
   const a=new URL(url),b=new URL(q.url)
-  return a.origin===b.origin&&a.pathname===b.pathname&&[...b.searchParams].every(([k,v])=>a.searchParams.get(k)===v)
+  return a.origin===b.origin&&a.pathname===b.pathname&&[...b.searchParams].every(([k,v])=>{
+   const got=a.searchParams.get(k)
+   if(k==='city'&&v==='100010000')return !got||got==='100010000'
+   return got===v
+  })
  }
  async function handle(m,s){
   const q=await get()

@@ -43,7 +43,7 @@ function readConfigFromForm() {
     activityLimit:document.getElementById('activityLimit').value,
     skipUnknown:document.getElementById('skipUnknown').checked,
     dailyCap:Number(document.getElementById('dailyCap').value)||100,
-    matchRevision: 2, rulesVersion: 7, cities:savedCities.slice(), query: document.getElementById("query").value,
+    matchRevision: 2, rulesVersion: 7, capRevision: 1, cities:savedCities.slice(), query: document.getElementById("query").value,
     keywords: splitList(els.keywords.value),
     excludeKeywords: splitList(els.excludeKeywords.value),
     excludeCompanies: splitList(els.excludeCompanies.value),
@@ -53,7 +53,7 @@ function readConfigFromForm() {
     experience: els.experience.value,
     degree: '', excludeUnfunded:true,
     greeting: els.greeting.value.trim() || DEFAULT_GREETING,
-    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 20)),
+    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 60)),
     minDelayMs: Math.max(1000, (Number(els.minDelay.value) || 3) * 1000),
     maxDelayMs: Math.max(1000, (Number(els.maxDelay.value) || 8) * 1000)
   };
@@ -74,7 +74,7 @@ function writeConfigToForm(config) {
   els.experience.value = config.experience || '';
   els.degree.value = '';
   els.greeting.value = config.greeting || DEFAULT_GREETING;
-  els.maxApplications.value = config.maxApplications || 20;
+  els.maxApplications.value = config.maxApplications || 60;
   els.minDelay.value = (config.minDelayMs || 3000) / 1000;
   els.maxDelay.value = (config.maxDelayMs || 8000) / 1000;
 }
@@ -153,10 +153,10 @@ async function showJobs(){
   const jobs=await chrome.tabs.sendMessage(tab.id,{type:'BA_RESULTS'}).catch(()=>[]);
   const list=document.getElementById('jobs');
   list.replaceChildren();
-  for(const job of (jobs||[]).sort((a,b)=>Number(b.reason==="通过")-Number(a.reason==="通过"))){
+  for(const job of (jobs||[]).sort((a,b)=>Number(b.reason==="通过")-Number(a.reason==="通过")||(b.fitScore??-1)-(a.fitScore??-1))){
     const row=document.createElement(job.href?'a':'div');
     if(job.href){row.href=job.href;row.target='_blank';row.rel='noopener'}
-    row.style.color=job.reason==="通过"?"#00775b":"#6b7280";row.textContent=[job.reason||"待核对",job.title,job.company,job.area,job.salary,job.activity&&'活跃度 '+job.activity].filter(Boolean).join(' · ');
+    row.style.color=job.reason==="通过"?"#00775b":"#6b7280";row.textContent=[job.fitScore!=null?job.fitTier+" "+job.fitScore+"分":"",job.reason||"待核对",job.title,job.company,job.area,job.salary,job.activity&&'活跃度 '+job.activity,job.fitSignals].filter(Boolean).join(' · ');
     list.append(row);
   }
 }
@@ -293,5 +293,7 @@ async function init() {
   });
 }
 
-init();
+window.bossReady=init();
 
+
+document.getElementById('desk').onclick=()=>{localStorage.setItem('bossInternOpenHome',String(Date.now()));return chrome.runtime.openOptionsPage()}

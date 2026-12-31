@@ -107,6 +107,8 @@
  window.refreshRecords=async()=>{
   data=await Tracker.load()
   records=Tracker.records(data)
+  const pending=records.filter(r=>r.state?.includes('待核实')).length
+  $('hint-records').textContent=records.length?'共 '+records.length+' 条 · '+(pending?pending+' 条待核实':'查看进度'):'查看进度，准备面试'
   crossIndex=Tracker.index(records)
   if(document.body.dataset.view==='records')display()
  }

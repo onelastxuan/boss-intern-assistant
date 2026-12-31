@@ -9,20 +9,45 @@ function mainland(location,country=''){
  return /中国大陆|中国内地|^中国$|\b(?:china|cn|beijing|shanghai|guangzhou|shenzhen|hangzhou|suzhou|dalian|chengdu|wuhan|nanjing|tianjin|changsha|xian|xi.an|wuxi|xiamen|dongguan|foshan|ningbo|qingdao|hefei|chongqing|zhuhai|jinan|kunshan|shenyang|changchun|fuzhou)\b/i.test(l)||mainlandCities.some(city=>l.startsWith(city))
 }
 function eligible(j,mode=globalThis.jobMode){
- if(!j.title||!mainland(j.city,j.country)||/香港|台湾|澳门|Hong Kong|Taiwan|Macau|Taipei/i.test(j.title))return false
+ if(!j.title||/香港|台湾|澳门|Hong Kong|Taiwan|Macau|Taipei/i.test(j.title))return false
+ if(j.site==='牛客'){
+  if(abroad.test(clean(j.city)+' '+clean(j.country)))return false
+ }else if(!mainland(j.city,j.country))return false
  if(mode==='full'){
   const text=(j.title+' '+(j.type||'')).replace(/不招实习生?|非实习/g,'')
   if(/实习|實習|兼职|临时工|\bintern(?:s|ships?)?\b|co[- ]op|part[- ]?time|contract|temporary|freelance|apprentice/i.test(text))return false
   return /全职|正式岗|社招|校招|应届生|full[ -]?time|permanent|new grad(?:uate)?\b|graduate program/i.test(text)
  }
  if(/非实习|不招实习|兼职|社招|internship manager|intern recruiter|非實習/i.test(j.title))return false
+ if(j.site==='牛客')return true
  return /实习|實習|\bintern(?:s|ships?|[- ]student)?\b|\bco-op\b/i.test(j.title)||/^(internship|intern|实习)$/i.test(j.type||'')
+}
+var TECH_STACK_BLACKLIST=['Java','C++','C#','.NET','Rust','PHP','Ruby','Scala','Kotlin','Swift','iOS','Android','安卓','鸿蒙','Flutter','前端','Vue','React','Angular','嵌入式','单片机','FPGA','芯片','硬件','驱动','Unity','Unreal','客户端开发','运维','DBA']
+var DEFAULT_EXCLUDE_WORDS=['HR','招聘','销售','商务拓展','电话客服','猎头','地推','外包',...TECH_STACK_BLACKLIST]
+const NC_JUNK_COMPANY_RE=/外包|人力|人才|劳务|派遣|猎头|中软国际|软通动力|博彦|法本|文思海辉|科锐|万宝盛华|德科|商贸|贸易|百货|餐饮|食品|服饰|服装|建材|装修|装饰|物业|置业|地产|房地产|美容|医美|健身|酒店|旅游|物流|货运|文化传媒|影视传媒|广告传媒|MCN|工作室|个体|职业教育|达内|传智|千锋|培训中心|咨询管理/i
+const NC_FAMOUS_COMPANY_RE=/字节|跳动|腾讯|阿里|淘宝|天猫|菜鸟|盒马|夸克|高德|钉钉|蚂蚁|支付宝|美团|三快|拼多多|寻梦|京东|百度|网易|快手|小红书|行吟|小米|华为|海思|荣耀|OPPO|vivo|哔哩哔哩|B站|滴滴|携程|去哪儿|同程|新浪|微博|搜狐|360|奇虎|金山|WPS|米哈游|鹰角|叠纸|莉莉丝|库洛|西山居|得物|识装|SHEIN|希音|飞书|火山引擎|商汤|旷视|依图|云从|智谱|月之暗面|Kimi|MiniMax|稀宇|百川|阶跃星辰|零一万物|深度求索|DeepSeek|面壁|生数|宇树|大疆|影石|Insta360|蔚来|小鹏|理想|比亚迪|吉利|极氪|赛力斯|地平线|小马智行|文远知行|Momenta|黑芝麻|寒武纪|壁仞|摩尔线程|沐曦|燧原|科大讯飞|海康|大华|宁德时代|中兴|联想|用友|金蝶|浪潮|顺丰科技|微众|网商|招商银行|平安科技|中金|中信|华泰|国泰君安|广发|兴业|幻方|九坤|明汯|灵均|衍复|诚奇|佳期|启林|宽德|天演|黑翼|龙旗|思勰|微软|Microsoft|谷歌|Google|英伟达|NVIDIA|Amazon|亚马逊|Apple|苹果|Meta|AMD|Intel|英特尔|Shopee|虾皮|TikTok|PayPal|Airbnb|Uber|Stripe|Databricks|Snowflake|WorldQuant|Veeva|WeRide/i
+function isJunkCompany(company){return NC_JUNK_COMPANY_RE.test(clean(company))}
+function isKnownGoodCompany(company){return NC_FAMOUS_COMPANY_RE.test(clean(company))}
+function isUnfundedNC(j){
+ const st=clean(j?.stage||'')
+ return st==='未融资'&&!isKnownGoodCompany(j?.company||'')
+}
+function matchExcludeWord(rawTitle,word){
+ const raw=clean(rawTitle),w=clean(word)
+ if(!raw||!w)return false
+ if(/^[a-z0-9.+#-]+$/i.test(w)){
+  const esc=w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+  return new RegExp('(?:^|[^a-z])'+esc+'(?:$|[^a-z])','i').test(raw)
+ }
+ const key=s=>clean(s).toLowerCase().replace(/[\s_-]/g,'')
+ return key(raw).includes(key(w))
 }
 function matches(j,f){
  const key=s=>clean(s).toLowerCase().replace(/[\s_-]/g,'')
- const words=s=>s.split(/[，,、;；\n]+/).map(key).filter(Boolean)
+ const rawWords=s=>String(s||'').split(/[，,、;；\n]+/).map(clean).filter(Boolean)
+ const words=s=>rawWords(s).map(key).filter(Boolean)
  const title=key(j.title),inc=words(f.inc)
- if(!eligible(j)||inc.length&&!inc.some(k=>title.includes(k))||words(f.exc).some(k=>title.includes(k))||words(f.ban).some(k=>key(j.company).includes(k)))return false
+ if(!eligible(j)||inc.length&&!inc.some(k=>title.includes(k))||rawWords(f.exc).some(w=>matchExcludeWord(j.title,w))||words(f.ban).some(k=>key(j.company).includes(k)))return false
  if(f.degree&&/硕士|博士|大专/.test(j.degree||'')&&!/本科/.test(j.degree))return false
  if(globalThis.jobMode!=="full"&&(f.min||f.max)){
   const m=clean(j.pay).match(/^(\d+)(?:\s*[-~–至]\s*(\d+))?\s*元?\s*\/\s*[天日]/)
@@ -30,6 +55,15 @@ function matches(j,f){
   if(+(m[2]||m[1])<f.min||f.max&&+m[1]>f.max)return false
  }
  return true
+}
+function excludedByBlacklist(j,f){
+ const key=s=>clean(s).toLowerCase().replace(/[\s_-]/g,'')
+ const rawWords=s=>String(s||'').split(/[，,、;；\n]+/).map(clean).filter(Boolean)
+ const words=s=>rawWords(s).map(key).filter(Boolean)
+ if(rawWords(f.exc).some(w=>matchExcludeWord(j.title,w)))return true
+ if(words(f.ban).some(k=>key(j.company).includes(k)))return true
+ if(f.degree&&/硕士|博士|大专/.test(j.degree||'')&&!/本科/.test(j.degree))return true
+ return false
 }
 function fromSR(x){
  const l=x.location||{}
@@ -48,7 +82,8 @@ function readPage(doc=document,base=location.href){
   const u=link(a),tags=[...a.querySelectorAll('.job-info-item')].map(e=>e.textContent.trim())
   const idx=tags.findIndex(t=>/[1-7]天\s*\/周/.test(t))
   const city=idx>0?tags[idx-1]:tags.find(t=>/^[\u4e00-\u9fa5]{2,6}$/.test(t)&&!/(投递|简历|在线|转正|应届|实习|经验|工作|居家|学历|本科|硕士|博士|大专|反馈|直达|补贴|薪资|优先|不限)/.test(t))||''
-  return [{site:'牛客',external:/直达官网|官网投递|跳转官网/.test(r.textContent),id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
+  const stage=(r.textContent.match(/已上市|不需要融资|D轮及以上|C轮|B轮|A轮|天使轮|战略融资|未融资/)||[''])[0]
+  return [{site:'牛客',applied:/已投递|已申请|已投简历/.test(r.innerText||r.textContent),external:/直达官网|官网投递|跳转官网/.test(r.textContent),id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,stage,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
  })
  const sr=host.endsWith('smartrecruiters.com')
  return [...doc.querySelectorAll(sr?'a[href*="jobs.smartrecruiters.com/"]':'a[data-automation-id="jobTitle"],a[href*="/job/"]')].flatMap(a=>{

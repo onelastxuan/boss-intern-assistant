@@ -39,3 +39,16 @@ body:not([data-view=records]) #recordPage,body[data-view=records] :is(#planBar,#
 #prep textarea{margin-top:12px}
 .cross-match{color:#8a5112;font-weight:600}
 @media(max-width:760px){#recRows article{grid-template-columns:1fr}}
+
+body:not([data-view=nc]) #ncPanel,body[data-view=nc] :is(#hub,main,#bossPanel,#fill,#planBar),html:not([data-kind=full]) #ncFull{display:none}
+#ncPanel{width:94%;max-width:1000px;margin:16px auto}
+#ncCount{margin-right:auto}
+#ncPanel small,#ncNote{display:block;margin:12px 0;white-space:pre-line}
+#ncRows input{width:18px;height:18px}
+#ncMaster{display:flex;align-items:center;gap:8px;margin:0;color:#075950;font-weight:bold;cursor:pointer}
+#ncAll{width:18px;height:18px;cursor:pointer}
+#applyBox{width:min(720px,94vw);max-height:88vh;border:0;border-radius:16px;padding:24px;color:#152c3c}
+#applyBox::backdrop{background:#102d3977}
+#applyBox h2{margin:0 auto 0 0}
+#applyBox small,#atsNote,#atsFile{display:block;margin:12px 0;color:#31515b}
+#atsNote{background:#e6f5f1;padding:10px;border-radius:8px}

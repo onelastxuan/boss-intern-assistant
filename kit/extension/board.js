@@ -19,11 +19,13 @@ const liveTitles=new Map()
 const cvChoice=new Map()
 const cvFor=j=>cvChoice.get(j.id)??($('defaultCV').value||(hasCV(pickCV(j.title))?pickCV(j.title):imported.size===1?[...imported][0]:pickCV(j.title)))
 function render(){
+ window.drawNC?.()
  const rows=visible(),box=$('results');box.replaceChildren()
  const active=new Set(rows.map(x=>x.id))
  selected=new Set([...selected].filter(id=>active.has(id)&&!done.has(id)))
  const applied=[...jobs.keys()].filter(k=>done.has(k)&&$('hide').checked).length
  $('counts').textContent='已查 '+seen.size+' · 本轮跳过重复 '+skipped+' · 缓存 '+jobs.size+' · 隐藏已投 '+applied+' · 条件排除 '+(jobs.size-rows.length-applied)+' · 可见 '+rows.length
+ $('joinJobs').textContent='· 已选 '+rows.filter(j=>selected.has(j.id)&&jobLink(j.url)).length
  saveQueue().catch(showError)
  $('count').textContent=rows.length+' 个岗位 · 已选 '+selected.size
  $('queue').textContent='按队列申请'+(selected.size?' ('+selected.size+')':'')
@@ -188,15 +190,18 @@ async function refresh(id){
  for(const t of await chrome.tabs.query({}))if(allowed(t.url))$('target').add(new Option(t.title||t.url,t.id))
  if([...$('target').options].some(o=>o.value===String(old)))$('target').value=old
 }
-function fill(p){
+function fill(p,expected,attachment){
+ if(expected&&location.href!==expected)throw Error("申请页已变化，请刷新")
+ const used=new Set()
  let count=0
- for(const e of document.querySelectorAll('input:not([type]),input[type=text],input[type=email],input[type=tel]')){
+ for(const e of document.querySelectorAll('input:not([type]),input[type=text],input[type=email],input[type=tel],textarea')){
   if(!e.getClientRects().length||e.value||e.disabled||e.readOnly)continue
-  const name=[e.autocomplete,e.name,e.id,e.getAttribute('data-automation-id'),e.getAttribute('aria-label'),e.labels?.[0]?.innerText].filter(Boolean).join(' ').toLowerCase()
-  if(/refer|manager|employer|emergency|referr|recommend|紧急|推荐人|联系人|search|登录|login|sign.in|password/.test(name))continue
-  const k=/first.?name|given.?name|名字/.test(name)?'first':/family.?name|last.?name|surname|姓氏/.test(name)?'last':/full.?name|姓名/.test(name)?'full':/e.?mail|邮箱/.test(name)?'email':/phone.?number|mobile|手机号|联系电话/.test(name)?'phone':null
-  if(!k||!p[k])continue
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,p[k])
+  const name=[e.placeholder,e.autocomplete,e.name,e.id,e.getAttribute('data-automation-id'),e.getAttribute('aria-label'),e.labels?.[0]?.innerText||e.labels?.[0]?.textContent].filter(Boolean).join(' ').toLowerCase()
+  if(/refer|manager|employer|emergency|referr|recommend|company|公司名称|单位名称|学校地址|院校地址|专业排名|学位证|school.?address|major.?rank|parent|guardian|监护人|证明人|亲属|学校联系人|紧急|推荐人|联系人|search|登录|login|sign.in|password/.test(name))continue
+  const k=/school.?name|^school$|university|院校|学校名称|毕业学校/.test(name)?'School':/major|专业名称|所学专业|^专业$/.test(name)?'Major':/degree|最高学历|^学历$/.test(name)?'Degree':/实习经历|实习描述|internship.?description/.test(name)&&e.tagName==='TEXTAREA'?'Exp':/项目经历|项目描述|project.?description/.test(name)&&e.tagName==='TEXTAREA'?'Project':/first.?name|given.?name|名字/.test(name)?'first':/family.?name|last.?name|surname|姓氏/.test(name)?'last':/full.?name|姓名/.test(name)?'full':/e.?mail|邮箱/.test(name)?'email':/phone.?number|mobile|手机号|联系电话/.test(name)?'phone':null
+  if(!k||!p[k]||used.has(k)||e.maxLength>0&&p[k].length>e.maxLength)continue
+  used.add(k)
+  Object.getOwnPropertyDescriptor(e.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(e,p[k])
   for(const ev of ['input','change'])e.dispatchEvent(new Event(ev,{bubbles:true}))
   if(e.value){markField(e,true);count++}
  }
@@ -209,18 +214,23 @@ function fill(p){
  for(const e of document.querySelectorAll('input:invalid,textarea:invalid,select:invalid,[aria-invalid="true"]')){
   if(e.getClientRects().length&&!e.disabled&&!e.readOnly){markField(e,false);missing++}
  }
- return {count,missing}
+ let attached=false
+ if(attachment){
+  const files=[...document.querySelectorAll('input[type=file]')].filter(e=>{
+   const label=[e.id,e.name,e.getAttribute('aria-label'),e.labels?.[0]?.innerText].join(' ')
+   return !e.disabled&&!e.files.length&&/resume|简历|\bcv\b/i.test(label)&&!/cover|求职信|photo|照片/i.test(label)&&(!e.accept||/pdf|\*\//i.test(e.accept))
+  })
+  if(files.length===1){
+   const dt=new DataTransfer()
+   dt.items.add(new File([Uint8Array.from(atob(attachment.pdf),c=>c.charCodeAt(0))],attachment.name,{type:'application/pdf'}))
+   files[0].files=dt.files
+   for(const ev of ['input','change'])files[0].dispatchEvent(new Event(ev,{bubbles:true}))
+   attached=files[0].files.length===1
+  }
+ }
+ return {count,missing,attached}
 }
 action('refresh',()=>refresh())
-action('fill',async()=>{
- const id=+$('target').value
- if(!id)throw Error('请在申请资料中刷新并选择目标页')
- const t=await chrome.tabs.get(id)
- if(!allowed(t.url)||!confirm('向此页填写已保存的联系方式？请确认是本人申请表。\n'+t.title+'\n'+new URL(t.url).hostname))return
- const [r]=await chrome.scripting.executeScript({target:{tabId:id},func:fill,args:[Object.fromEntries(fields.map(k=>[k,$(k).value]))]})
- statusText('绿色已填 '+r.result.count+' 项 · 橙色待核对 '+r.result.missing+' 项。请自行核对并提交。')
- await chrome.tabs.update(id,{active:true})
-})
 async function wdOpen(force=false,opened=[]){
  const tabs=await chrome.tabs.query({})
  for(const raw of $('sites').value.split(/\s+/).filter(Boolean)){
@@ -414,7 +424,7 @@ async function scan(next,onlyNewSites=false){
   render();await persist()
   report((read?(failed?'部分来源读取失败':'更新完成'):'本轮未读取到岗位，以下为缓存')+' · 本轮读取 '+read+' · 新增 '+(jobs.size-before)+' · 累计 '+jobs.size+' · 当前可见 '+visible().length+(read&&jobs.size===before?'\n本轮无新增。继续获取会向后翻页；到末页后可换关键词或新增企业。':''))
  }finally{
-  scanning=false
+  scanning=false;window.drawNC?.()
   for(const k of ['scan','more','clear'])$(k).disabled=false
  }
 }
@@ -481,7 +491,7 @@ function showFiles(data){
  }
 }
 async function init(){
- const data=await chrome.storage.local.get(['cvChoice','prefs','done','savedJobs','positions','queue','boardId','lastScan','seenIds','freshIds'])
+ const data=await chrome.storage.local.get(['cvChoice','prefs','done','savedJobs','positions','queue','boardId','lastScan','seenIds','freshIds','techBlacklistVersion','foreignPoolVersion'])
  for(const [k,v] of data.cvChoice||[])cvChoice.set(k,v)
  done=new Set(data.done||[])
  const receipts=await chrome.storage.local.get(null)
@@ -503,6 +513,30 @@ async function init(){
   const e=$(k)
   if(data.prefs?.[k]!=null)e[e.type==='checkbox'?'checked':'value']=data.prefs[k]
   e.oninput=()=>{chrome.storage.local.set({prefs:values()});render()}
+ }
+ if((data.techBlacklistVersion||0)<2&&typeof TECH_STACK_BLACKLIST!=='undefined'){
+  const goUnban=new Set(['golang','go开发','go工程师','go后端','go语言'])
+  const cur=$('exc').value.split(/[，,、;；\n]+/).map(s=>s.trim()).filter(s=>s&&!goUnban.has(s.toLowerCase()))
+  const norm=new Set(cur.map(s=>s.toLowerCase()))
+  const merged=[...cur,...TECH_STACK_BLACKLIST.filter(w=>!norm.has(w.toLowerCase()))]
+  $('exc').value=merged.join(',')
+  await chrome.storage.local.set({prefs:values(),techBlacklistVersion:2})
+ }
+ if((data.foreignPoolVersion||0)<2){
+  const mergeCsv=(el,extras)=>{
+   const list=el.value.split(/[,，\s]+/).map(s=>s.trim()).filter(Boolean)
+   const seenSet=new Set(list.map(s=>s.toLowerCase()))
+   for(const x of extras)if(!seenSet.has(x.toLowerCase())){seenSet.add(x.toLowerCase());list.push(x)}
+   el.value=list.join(',')
+  }
+  mergeCsv($('gh'),['riotgames','payoneer','canonical','duolingo','worldquant','mongodb','jumptrading','landor','agoda','appier','airbnb','adyen','databricks','purestorage'])
+  mergeCsv($('lv'),['veeva','weride','ekimetrics'])
+  const curSites=$('sites').value.split(/\s+/).filter(Boolean)
+  for(const u of ['https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite','https://intel.wd1.myworkdayjobs.com/en-US/External','https://amd.wd1.myworkdayjobs.com/AMD','https://paypal.wd1.myworkdayjobs.com/jobs','https://cadence.wd1.myworkdayjobs.com/External_Careers']){
+   if(!curSites.includes(u))curSites.push(u)
+  }
+  $('sites').value=curSites.join('\n')
+  await chrome.storage.local.set({prefs:values(),foreignPoolVersion:2})
  }
  if(/^Continental,BoschGroup$/i.test($('companies').value.trim()))$('companies').value+=',QIMA,HmGroup'
  if($('sites').value.trim()==='https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite')$('sites').value+='\nhttps://intel.wd1.myworkdayjobs.com/en-US/External'

@@ -50,12 +50,12 @@ hubAction('readPdf',async()=>{
  for(let i=0;i<data.length;i+=8192)raw+=String.fromCharCode(...data.subarray(i,i+8192))
  const key='pdf:'+slot
  const old=(await chrome.storage.local.get(key))[key]
- if(old&&old!==btoa(raw)&&!confirm('替换该方向的简历和摘要？'))return
+ if(old&&old!==btoa(raw)&&!confirm('替换该方向的简历和摘要？原网申档案会重置。'))return
  const info=contacts(text)
  for(const k of ['email','phone'])if(info[k]&&!val(k))$(k).value=info[k]
  const skills=[...new Set(text.match(/Python|SQL|JavaScript|Java|C\+\+|Spring|Excel|Power BI|RAG|Agent|PyTorch|Pandas|Vue|React|Tableau|Linux/gi)||[])]
  const bio=skills.length?'我的简历中涉及 '+skills.slice(0,7).join('、')+'，期待有机会进一步交流。':''
- await chrome.storage.local.set({[key]:btoa(raw),['filename:'+slot]:f.name,['bio:'+slot]:bio,prefs:values(),slotType:slot})
+ await chrome.storage.local.set({...(old&&old!==btoa(raw)?{["ats:"+slot]:null}:{}),[key]:btoa(raw),['filename:'+slot]:f.name,['bio:'+slot]:bio,prefs:values(),slotType:slot})
  $('slotType').value=slot;$('bio').value=bio;invalidateMail()
  imported.add(slot);showFiles(await chrome.storage.local.get(null));render()
  sayHub('已导入 '+f.name+'。请核对上方姓名、电话、邮箱及上方摘要。'+(!text.trim()?'扫描件未提取到文字。':''))

@@ -94,16 +94,82 @@ test('牛客 only clicks after title, employer, host and path match',()=>{
  assert.equal(ctx.localNC(job),true)
  assert.equal(ctx.localNC({...job,external:true}),false)
  assert.equal(ctx.localNC({...job,url:'https://example.org/jobs/detail/123'}),false)
- assert.equal(ctx.ncPage(job,false),'可申请')
+ assert.equal(ctx.ncPage(job,false).state,'可申请')
  ctx.ncPage({...job,title:'其他'},true)
  ctx.ncPage({...job,company:'其他'},true)
  ctx.ncPage({...job,id:'wrong'},true)
  assert.equal(clicks(),0)
- assert.equal(ctx.ncPage(job,true),'已点击')
+ assert.equal(ctx.ncPage(job,true).state,'已点击')
  assert.equal(clicks(),1)
 })
 for(const [label,extra,result] of [['已投递','','已确认'],['立即申请','安全验证','请登录或完成验证'],['立即申请','直达官网','跳过官网或邮箱'],['立即沟通','','未识别唯一申请按钮']])test('牛客 '+result,()=>{
  const {ctx,job,clicks}=ncFixture(label,extra)
- assert.equal(ctx.ncPage(job,true),result)
+ assert.equal(ctx.ncPage(job,true).state,result)
  assert.equal(clicks(),0)
+})
+test('牛客 不把失败弹窗当成功',()=>{
+ const {ctx,job}=ncFixture()
+ const before=ctx.document.querySelectorAll
+ const dialog={getClientRects:()=>[1],getAttribute:()=>null,innerText:'未投递成功'}
+ ctx.document.querySelectorAll=q=>q.startsWith('[role=dialog]')?[dialog]:before(q)
+ assert.match(ctx.ncPage(job,false).state,/失败/)
+ dialog.innerText='投递成功！'
+ assert.equal(ctx.ncPage(job,false).state,'已确认')
+})
+for(const prior of [true,false])test('牛客 识别历史和本次回执 '+prior,async()=>{
+ const {ctx,job}=ncFixture()
+ const states=prior?['已确认']:['可申请','已点击','已确认']
+ Object.assign(ctx,{Tracker:{load:async()=>({}),duplicate:()=>null,index:()=>null,records:()=>[]},ncPicked:new Set([job.id]),ncList:()=>[job],selected:new Set([job.id]),done:new Set(),visible:()=>[job],render(){},navigator:{locks:{request:(_,fn)=>fn()}},setTimeout:fn=>fn(),chrome:{storage:{local:{set:async()=>{}}},tabs:{create:async()=>({id:1}),get:async()=>({status:'complete'}),remove:async()=>{}},scripting:{executeScript:async()=>[{result:states.shift()}]}}})
+ assert.equal(await ctx.ncAttempt(job),prior?'跳过已投递（历史）':'已确认')
+ assert.equal(states.length,0)
+})
+
+for(const accepted of [true,false])test('三渠道仅确认一次 · '+(accepted?'启动':'取消'),async()=>{
+ const code=read('unified.js'),launched=[],messages=[]
+ const w={prepareCityRun:()=>({summary:'BOSS',launch:async()=>launched.push('boss')})}
+ const ctx={scanning:false,busy:false,ncRunning:false,sending:false,stopJoint:false,jobMode:'intern',bossFrame:{contentWindow:w},
+  $:id=>({checked:id!=='autoDirect',disabled:false}),ncList:()=>[{id:'nc'}],ncPicked:new Set(['nc']),visible:()=>[{id:'job'}],selected:new Set(['job']),jobLink:()=>true,
+  prepareForeign:async()=>({items:[{label:'pdf'}],p:{email:'demo@example.org'}}),
+  runNCList:async()=>launched.push('nc'),runForeign:async()=>launched.push('jobs'),jointNote(){},confirm:s=>{messages.push(s);return accepted}}
+ vm.runInNewContext(code.slice(code.indexOf('async function launchJoint'),code.indexOf('async function startJoint')),ctx)
+ await ctx.launchJoint(true)
+ assert.equal(messages.length,1)
+ assert.match(messages[0],/牛客 1 岗/)
+ assert.match(messages[0],/外企 1 岗/)
+ assert.deepEqual(launched,accepted?['boss','nc','jobs']:[])
+})
+
+test('一键同时投递自动搜寻新岗并免弹窗启动',async()=>{
+ const code=read('unified.js'),launched=[],confirmed=[]
+ const w={prepareCityRun:()=>({summary:'BOSS',launch:async()=>launched.push('boss')})}
+ const ctx={scanning:false,busy:false,ncRunning:false,sending:false,stopJoint:false,jobMode:'intern',bossFrame:{contentWindow:w},
+  Tracker:{},loadAppliedGuard:async()=>({ids:new Set(),keys:new Set(),saved:{}}),
+  autoDiscoverNC:async()=>[{id:'nc:new',company:'示例',title:'数据分析实习',city:'上海'}],
+  autoDiscoverForeign:async()=>({runnable:[{id:'gh:new',label:'WorldQuant · Quant Intern'}],total:1,p:{email:'me@example.org'}}),
+  $:()=>({checked:true,disabled:false}),
+  runNCList:async rows=>launched.push('nc:'+rows.length),runForeign:async rows=>launched.push('jobs:'+rows.length),jointNote(){},confirm:s=>{confirmed.push(s);return true}}
+ vm.runInNewContext(code.slice(code.indexOf('async function launchJoint'),code.indexOf('async function startJoint')),ctx)
+ await ctx.launchJoint(true)
+ assert.equal(confirmed.length,0)
+ assert.deepEqual(launched,['boss','nc:1','jobs:1'])
+})
+
+test('技术栈黑名单拦截不会的技术栈，不把 Python 等做成白名单制',()=>{
+ const ctx={jobMode:'intern'};vm.runInNewContext(read('rules.js'),ctx)
+ const f={inc:'',exc:ctx.DEFAULT_EXCLUDE_WORDS.join(','),ban:'',degree:true,min:'',max:'',unknown:true}
+ // 拦截不会的技术栈
+ for(const title of ['Java开发实习生','C++后端研发实习生','iOS客户端实习生','前端开发实习生','嵌入式软件实习生','Golang实习生','Android开发实习']){
+  assert.equal(ctx.matches({title,city:'北京',company:'示例公司',type:'实习'},f),false,title)
+  assert.equal(ctx.excludedByBlacklist({title,city:'北京',company:'示例公司'},f),true,title)
+ }
+ // 非白名单制：Python、AI、数据分析、商业分析、含 scenarios 英文词等均正常放行
+ for(const title of ['Python开发实习生','AI Agent 实习生','数据分析实习生','商业分析实习生','Business Scenarios Intern','LLM Research Intern']){
+  assert.equal(ctx.matches({title,city:'上海',company:'示例公司',type:'实习'},f),true,title)
+  assert.equal(ctx.excludedByBlacklist({title,city:'上海',company:'示例公司'},f),false,title)
+ }
+ // BOSS 端规则同样生效
+ const detail={description:'负责日常开发',companyInfo:'互联网 1000人以上'}
+ assert.match(check({title:'Java开发实习生',company:'示例科技',text:'实习 4天/周 3个月'},defaults,detail),/排除词/)
+ assert.equal(check({title:'Python后端开发实习生',company:'示例科技',text:'实习 4天/周 3个月'},defaults,detail),'')
+ assert.equal(check({title:'AI Agent 实习生',company:'示例科技',text:'实习 4天/周 3个月'},defaults,detail),'')
 })
