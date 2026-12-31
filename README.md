@@ -1,6 +1,18 @@
-# BossIntern 1.3.0 · 求职工作台
+# BossIntern · BOSS 直聘多城市沟通与实习投递助手
 
-[下载此前发布的 1.2.0 ZIP](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.2.0/BossIntern-v1.2.0.zip)
+一款开源 Chrome 扩展，适合同时找实习、校招和全职岗位的人。设置一次城市和关键词，就能按城市依次筛选 BOSS 直聘职位、预览沟通对象，并在工作台查看投递记录。基础筛选无需 AI API。
+
+[下载浏览器扩展源码（main）](https://github.com/onelastxuan/boss-intern-assistant/archive/refs/heads/main.zip) · [Windows 桌面预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/tag/desktop-v1.3.5-preview) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues)
+
+## 第一次使用
+
+1. 解压源码，在仓库根目录用 Node.js 22 执行 `node build.cjs`，在 Chrome 扩展管理页开启开发者模式，加载已解压的 `dist/Unified` 文件夹，登录 BOSS 直聘并打开职位搜索页。
+2. 选择实习或全职，添加城市，输入岗位关键词。第一次可以只选一个城市和一个岗位方向。
+3. 先看预览，核对公司和岗位后再开始沟通。BOSS 打招呼和正式提交简历是两个步骤。
+
+牛客批量投递和 Windows 桌面版处于测试阶段。外企在华岗位可从工作台搜索，部分申请需要到雇主官网完成。
+
+BossIntern is an open-source Chrome extension for internship and job searches in China. Filter jobs across cities, organize applications and track follow-ups.
 
 **反馈 QQ 群：738292297**　可在插件顶部点击「反馈 QQ 群」扫码加入。
 
