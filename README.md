@@ -9,6 +9,7 @@
 [![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/onelastxuan/boss-intern-assistant/total?label=总下载量)](https://github.com/onelastxuan/boss-intern-assistant/releases)
 [![MCP Server](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-blue)](#mcp-server)
+[![PyPI](https://img.shields.io/pypi/v/boss-intern-mcp?label=PyPI)](https://pypi.org/project/boss-intern-mcp/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 <!-- downloads:start -->
@@ -96,16 +97,14 @@ Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Codex, Cherr
 
 ### Quick MCP Setup (`mcpServers` JSON)
 
-**Option 1: One-line install via `uvx` (no clone required)**
+**Option 1: One-line install via `uvx` from PyPI (recommended, no clone required)**
 
 ```json
 {
   "mcpServers": {
     "boss-intern": {
       "command": "uvx",
-      "args": [
-        "boss-intern-mcp"
-      ]
+      "args": ["boss-intern-mcp"]
     }
   }
 }
@@ -123,6 +122,16 @@ Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Codex, Cherr
   }
 }
 ```
+
+<details>
+<summary>国内主流客户端接入指南（腾讯 WorkBuddy / Cherry Studio / 字节 Trae）</summary>
+
+- **腾讯 WorkBuddy / CodeBuddy**：左侧「连接器 → 自定义 MCP」（或编辑 `~/.workbuddy/mcp.json`）粘贴上方 `uvx boss-intern-mcp` 配置，保存后在列表中点击 **「信任（Trust）」** 生效。
+- **Cherry Studio**：进入「设置 → MCP 服务器 → 从 JSON 导入」粘贴上方配置并启用，对话页开启 MCP 开关即可调用（待魔搭 MCP 广场过审后也支持「魔搭同步」一键拉取）。
+- **字节 Trae**：进入「设置 → MCP → 手动配置」（或编辑 `.trae/mcp.json`）粘贴上方配置，在内置 Agent 工具列表中勾选 `boss-intern` 即可使用。
+- *PyPI 官方页面：[https://pypi.org/project/boss-intern-mcp/](https://pypi.org/project/boss-intern-mcp/)（国内网络可直接使用 PyPI 镜像源秒装，或选用上方本地 Python 3 零依赖方案）。*
+
+</details>
 
 ---
 
