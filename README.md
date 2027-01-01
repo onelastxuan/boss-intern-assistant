@@ -1,113 +1,96 @@
-# BossIntern · BOSS 直聘多城市沟通与实习投递助手
+<div align="center">
 
-一款开源 Chrome 扩展，适合同时找实习、校招和全职岗位的人。设置一次城市和关键词，就能按城市依次筛选 BOSS 直聘职位、预览沟通对象，并在工作台查看投递记录。基础筛选无需 AI API。
+# 速投 → 面试工作台（BossIntern）
 
-[下载浏览器扩展源码（main）](https://github.com/onelastxuan/boss-intern-assistant/archive/refs/heads/main.zip) · [Windows 桌面预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/tag/desktop-v1.3.5-preview) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues)
+**面向实习、校招与全职求职的开源本地工作台**  
+把 BOSS 直聘、牛客、公开招聘邮箱、外企在华岗位与面试练习串成一条闭环
 
-## 第一次使用
+[![GitHub Stars](https://img.shields.io/github/stars/onelastxuan/boss-intern-assistant?style=flat&logo=github&label=Stars)](https://github.com/onelastxuan/boss-intern-assistant/stargazers)
+[![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/onelastxuan/boss-intern-assistant/total?label=总下载量)](https://github.com/onelastxuan/boss-intern-assistant/releases)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-1. 解压源码，在仓库根目录用 Node.js 22 执行 `node build.cjs`，在 Chrome 扩展管理页开启开发者模式，加载已解压的 `dist/Unified` 文件夹，登录 BOSS 直聘并打开职位搜索页。
-2. 选择实习或全职，添加城市，输入岗位关键词。第一次可以只选一个城市和一个岗位方向。
-3. 先看预览，核对公司和岗位后再开始沟通。BOSS 打招呼和正式提交简历是两个步骤。
+[**直接下载最新发行版（免编程）**](https://github.com/onelastxuan/boss-intern-assistant/releases/latest) · [**30 秒安装教程**](#-30-秒安装无需-nodejs) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
 
-牛客批量投递和 Windows 桌面版处于测试阶段。外企在华岗位可从工作台搜索，部分申请需要到雇主官网完成。
+> 觉得帮到了你，欢迎点一下右上角 ⭐ **Star**，让更多在找实习和工作的同学看到这个开源工具。
 
-BossIntern is an open-source Chrome extension for internship and job searches in China. Filter jobs across cities, organize applications and track follow-ups.
+</div>
 
-**反馈 QQ 群：738292297**　可在插件顶部点击「反馈 QQ 群」扫码加入。
+---
 
-首次设置可点「使用说明」顶部的「复制配置指令」，粘贴给能操作电脑的 AI。它可以按需协助配置并预览，不会通过复制按钮自动投递。
+## 为什么做这个工具？
 
-## 🚀 主要功能
+我自己也在找实习。每天在 BOSS 直聘、牛客和各种招聘页之间来回切，光是一眼避开外包/中介/错位岗位、换城市翻页、记录投过哪家，就要耗掉大量时间。
 
-**BossIntern 是一款免费、MIT 开源的求职工作台，面向实习、校招和全职求职。** 将岗位筛选、沟通投递、简历分析、招聘邮件和面试练习整合在一起。
+市面上的求职工具大多只盯社招 BOSS 单平台，或者要配复杂的后端运行环境。所以我做了这套 **本地优先、MIT 开源、无需编程** 的工作台，把**「筛选排雷 → 多渠道投递 → 跨平台去重 → 约面后备面」**整条链路收进一个界面里。
 
-- **BOSS 直聘：** 岗位自动筛选、批量沟通、多城市队列、关键词筛选、投递预览、每日限额。
-- **多渠道求职：** 外企在华岗位搜索与申请，支持 Greenhouse、Lever、Workday、SmartRecruiters，以及牛客（批量投递试用）、实习僧（需商户授权）；LinkedIn 为搜索入口。
-- **同步投递：** BOSS 与外企两条独立队列，可同时运行。
-- **AI 求职：** PDF 简历导入与分析、关键词推荐、岗位初筛、自定义模型与 API；基础筛选无需 AI。
-- **招聘邮件：** 独立 Skill 辅助搜索公开招聘邮箱、提取与去重，支持模板或 AI 写信、PDF 附件、EML 草稿和配置 SMTP 后批量发送。
-- **AI 面试练习：** 连接独立的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter)，支持模拟问答、语音转写、截图问答及 Windows 免安装版。
-- **记录与配置：** 投递记录、重复检查、CSV 导出和配置备份迁移。
+---
 
-软件本身免费；部分功能需自行配置账号、AI 或邮件服务，相关第三方服务可能收费。请在投递前核对内容并遵守招聘平台规则。
+## ⚡ 30 秒安装（无需 Node.js、无需命令行）
 
-**项目名称：BossIntern ｜ GitHub 搜索：boss-intern-assistant**
+> **普通用户请直接下载打包好的发行版，不需要克隆源码或执行编译命令。**
 
-欢迎体验、反馈建议，觉得有用欢迎点个 ⭐ Star！
+1. 点击打开 [**Releases 最新版本页**](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)，下载打包好的浏览器扩展 ZIP 并解压（或下载 Windows 桌面预览版）。
+2. 在 Chrome / Edge 地址栏打开 `chrome://extensions` 或 `edge://extensions`，开启右上角 **「开发人员模式」**。
+3. 点击 **「加载已解压的扩展程序」**，选中解压出来的 **`extension`** 文件夹即可使用。
+4. **小白零门槛提示**：不会装或遇到报错？直接截屏发给你的 AI，或在插件「使用说明」顶部点 **「复制配置指令」** 贴给 AI，让它一步步带着你配置。
 
-## 📷 功能展示
+*(国内网络访问 GitHub 较慢时，建议同步发布至 Gitee 镜像 / Microsoft Edge 官方扩展商店后在此处补充一键直达入口。)*
 
-以下为根据项目现有功能制作的操作流程示意图（非实际运行截图），可单独保存用于分享。
+---
+
+## 🚀 核心能力一览（实习 · 校招 · 全职双模式）
+
+| 模块 | 解决什么痛点 | 核心能力 |
+| :--- | :--- | :--- |
+| **BOSS 直聘** | 多城市反复切、效率低、容易重复聊 | 多城市队列、关键词与离线岗位评分、先预览再沟通、每日限额、当前页续投 |
+| **牛客实习** | 每次只筛出几个岗、混进中介或错位方向 | **投递偏好（优先/屏蔽公司 + 目标/排除词）**、**精选/均衡/广投三档企业筛选**、自动翻页查新、弹窗确认与自动关页 |
+| **公开邮箱直投** | 0 实习在招聘软件已读不回 | 独立本地邮箱整理套件：公开邮箱提取、按收件人防重、按方向挂 PDF 生成草稿、发前人工终审 |
+| **外企在华岗位（实验性）** | 外企入口分散在 Greenhouse/Lever/Workday | 单独隔离实验入口，集中查新在华开放岗，不拖慢国内主渠道 |
+| **跨渠道账本 & AI 辅助** | 海投记混、简历不知匹配哪家 | 跨渠道自动查重、CSV 导出；支持拖入配置文件一键测通全局 AI API（基础筛选无需 AI，接口异常自动回退本地规则） |
+| **一键准备面试** | 约面紧张忘词、八股不贴合 JD | 从投递记录一键导出目标岗位 `context.txt`，联动独立开源的 [AI 面试练习提词器](https://github.com/onelastxuan/ai-teleprompter) 模拟追问 |
+
+---
+
+## 📷 功能示意图
 
 ![BOSS 直聘智能沟通：筛选岗位、确认队列、自动沟通](docs/feature-images/01-boss.png)
 
 <details>
-<summary>展开更多功能图片：多渠道求职、AI 简历、招聘邮件、面试练习</summary>
+<summary>展开查看其余 4 张功能图（多渠道、AI 简历、招聘邮箱、面试练手）</summary>
 
 ![外企与多渠道求职](docs/feature-images/02-channels.png)
-
 ![AI 简历与岗位匹配](docs/feature-images/03-ai-resume.png)
-
 ![招聘邮箱批量投递](docs/feature-images/04-email.png)
-
 ![AI 面试练习提词器](docs/feature-images/05-interview.png)
 
 </details>
 
-[查看并保存全部 5 张功能图](docs/feature-images/)
+---
 
-## 使用说明
+## 🛡 安全、防封与合规边界
 
-一个扩展包含 BOSS 直聘、外企在华岗位、简历和邮件。标题栏的 [Boss Intern 提词器](https://github.com/onelastxuan/ai-teleprompter) 可打开独立的多模型练习工具和免安装包下载页。点“使用说明”查看七个板块的操作步骤，点“反馈 QQ 群”可展开查看群号和二维码。
+- **100% 本地运行**：基于浏览器官方 Manifest V3 扩展机制在你自己的登录会话中运行，**无商业后端、零账号密码托管、不向作者上传简历或聊天记录**（详见 [PRIVACY.md](PRIVACY.md)）。
+- **人工主导确认（HITL）**：所有筛选规则、配额和批次均由本人配置并显式启动；遇到平台验证码、登录校验或复杂表单时**自动暂停并交由人工处理，绝不绕过任何平台风控**。
+- **合理使用建议**：请控制每日沟通上限并保留 5–8 秒随机间隔，先点「仅预览」核对命中结果再开始沟通，严格遵守各招聘平台用户协议。
+- **免责声明**：本软件按 MIT 协议开源免费提供，不收取会员费；如自行接入第三方大模型或邮件服务，相关服务商可能产生费用。工具不保证账号状态、岗位质量、投递送达或面试录用结果。
 
-- 顶部选择实习或全职，切换会清除当前勾选。全职模式跳过实习专用渠道和日薪条件，依据职位名、类型等信号筛选，可能漏掉未标明类型的岗位。自行粘贴的招聘邮箱按输入名单处理，不校验岗位类型。
-- 分别设置 BOSS 城市、关键词和外企待投岗位，在“同时投递”页确认两条队列。保持页面打开。对已记录的公司、职位名和城市都匹配的跨渠道岗位，列表会提示，自动批量任务会跳过。公司别名、缺少城市的旧记录可能无法匹配，邮箱仍按收件地址去重。BOSS 每日默认最多尝试 100 次，按北京时间计算。
-- 无需 Muse 或模型也能使用本地筛选与邮件模板。
+---
 
-在插件弹窗或工作台顶部的“反馈 QQ 群”旁点“分享我们”，可复制本项目链接，也可在本地生成并编辑小红书、微信、QQ 或微博文案。默认文案以“项目名称”和“GitHub 搜索”结尾，不包含网址；需要项目链接时可单独复制。文案仅使用预设文字，不读取简历，发布由本人确认，请遵守各平台规则。
+## 💬 交流与反馈
 
-## 工作台快速上手
+- **功能许愿 & Bug 反馈**：直接提交 [GitHub Issues](https://github.com/onelastxuan/boss-intern-assistant/issues)（提交前请务必打码个人简历、手机号、邮箱与 API Key）
+- **反馈 QQ 群**：`738292297`（也可在插件顶部点「反馈 QQ 群」查看）
 
-只用 BOSS 时直接在弹窗选城市和关键词。需要管理简历、查看其他渠道或跟进投递时，点击「打开求职工作台」。
+<details>
+<summary>开发者从源码构建（普通用户无需操作）</summary>
 
-- 求职方案可随时切换。选好条件后点「保存当前条件」。方案记住岗位类型、BOSS 城市和上限、外企筛选及默认简历方向。切换后清空当前勾选及单岗简历覆盖，请重新查新。方案不会复制 PDF、密钥或邮箱凭据。
-- 配置模型后可用「AI 筛选并评分」。评分依据输入条件、简介、公司、岗位名和城市，仅供参考。手动填写申请页时绿色表示已填，橙色提示待核对的表单项。
-- 「投递记录」汇总沟通、网申和邮箱记录。手动设置笔试、面试等阶段不改变平台回执。点击「准备面试」后，检查并补充材料，下载 context.txt 放到提词器旁。可用时会记录岗位描述摘录、简历文件名和简介，缺失时请自行补充。不会保存历史 PDF 副本。记录保存在本机，提词器使用时会将材料发送给你选的服务。
+需要 Node.js 22+：
+```bash
+git clone https://github.com/onelastxuan/boss-intern-assistant.git
+cd boss-intern-assistant
+node build.cjs
+# 加载生成的 dist/Unified 目录
+```
 
-## 招聘邮箱 Skill · 可独立安装
-
-[下载通用 Skill](https://github.com/onelastxuan/boss-intern-assistant/releases/download/job-mail-v1.0.0/JobMailKit-v1.0.0.zip) · [安装与使用](skills/README.md) · [查看源码](skills/job-mail-batch)
-
-Windows 解压后双击 install.cmd，安装到已存在的 DSH 和 Codex 配置目录。其他支持 SKILL.md 的客户端可手动导入。借助客户端搜索小红书或官网公开招聘帖，本地提取邮箱、核验去重、生成带 PDF 的草稿。发信需另行配置 SMTP 并明确授权。脚本使用 Python 3.9+ 标准库，无需 Muse。
-
-## 安装与升级
-
-1. 在 Releases 下载上面的发行包，解压到固定目录。Chrome、Edge、Brave 分别打开 chrome://extensions、edge://extensions、brave://extensions，开启开发人员模式，加载解压后的 **extension** 文件夹。不要加载仓库源码根目录。
-2. 升级前可在旧版导出配置和历史 CSV。要保留原有浏览器本地数据，先备份原扩展目录，再将新版 extension 的内容放入原路径，重新加载并刷新职位页。更换路径、浏览器或扩展 ID 后不会自动继承历史。旧整合版用户请重新核对活跃度和每日限额。不要同时启用两版。
-3. 登录 BOSS 后在职位页打开扩展，选城市和行业，先点仅预览。空关键词仅限预览。确认条件后再沟通。平台默认招呼不附 PDF。商汤部分 AI 研究岗允许行业和规模缺失。遇验证、异常或回执不明时请人工核对。
-4. 弹窗顶部打开工作台。首次使用先检查方向和简历。可导入不超过 1.8 MB 的文字 PDF，扫描件需人工核对。牛客可能要求登录，实习僧需要自己的商户凭据。工作台沿用浏览器网络，自动模式查新前尝试访问 Greenhouse，失败时只查国内。也可手动选全部渠道。检测结果只代表该站点。LinkedIn 仅打开搜索页。Greenhouse、Lever 的自动申请会实际提交资料，请先检查岗位和附件。
-
-## 从弹窗启动多个渠道
-
-进入工作台首页，设置 BOSS 城市和关键词，再分别勾选牛客实习与外企岗位。弹窗「开始自动投递」默认合并已选岗位，关闭联动只启动 BOSS。也可在「同时投递」选择渠道。核对整批清单后再确认。BOSS 使用默认招呼，牛客使用站内默认简历，Greenhouse / Lever 使用匹配的 PDF。邮件和手动填表不参与。保留工作台页面，在「同时投递」停止全部，弹窗暂停和停止只控制 BOSS。停止无法撤回已发出的申请。
-
-## 牛客实习批量投递（试用）
-
-在“牛客投递”页点“读取牛客岗位”，勾选牛客岗位后点击“牛客批量投递”。先登录牛客并核对站内简历。仅尝试站内直接申请，使用牛客当前默认简历，不上传工作台 PDF。跳过官网跳转，若需验证、选择简历或补充信息，请在保留的标签页接手。没有明确回执的申请会锁定，在投递记录核对后可解除。此功能仅经过模拟测试。
-
-## 可选模型与邮件
-
-默认关键词匹配无需密钥。选择服务后核对地址，填写该服务可用的模型 ID 和密钥，点测试连接。仅支持兼容 Chat Completions 的非流式文本接口。预设名称可编辑，可用性和费用取决于账号。密钥保存在当前浏览器会话。在“简历 / API / 邮件”页手填或导入 JSON（字段 base_url、api_key、model）或单服务 .env（例如 OPENAI_BASE_URL、OPENAI_API_KEY、OPENAI_MODEL）。核对目标地址再测试。请勿上传自己的密钥文件。
-
-简历分析发送 PDF 前六页提取的文字和意向，尝试遮盖常见手机号、邮箱，仍可能包含个人信息。可选择采纳简介或推荐的 BOSS 关键词。岗位初筛发送条件、简介和岗位信息。AI 写信发送简介、求职类型和岗位名，收件地址与 PDF 在本地确定。请仅使用信任的服务。
-
-免预览投递每行填一个邮箱，空格后填岗位或使用默认岗位。选择本地模板或 AI 写信，核对发件人、附件和待发数，勾选本批免预览后点“一键发送”即逐封发信。AI 可能写错经历。已发及待核实地址跳过，异常中止，可停止后续邮件。请保持页面打开。模型密钥无法代替邮箱授权。
-
-邮箱快捷入口打开网页版。导出 EML 不需要邮件组件。Windows 直接发送需运行压缩包根目录 setup.cmd，填扩展 ID、SMTP 主机、邮箱、授权码和浏览器。qq、163 和 gmail 是主机别名。仅支持端口 587 和 STARTTLS 且允许应用密码的账号，服务商不支持时请改用草稿。组件为当前 Windows 用户保存加密凭据，重新配置会替换旧账号。发送前核对收件人和 PDF，SMTP 接收不保证送达。
-
-## 构建和验证
-
-Node.js 22 下在仓库根目录执行 `node build.cjs`，输出 dist/Unified。src 是共享的 BOSS 源码，kit/extension 是工作台模板。请使用构建产物。执行 `node --test test/*.test.js` 运行离线测试。Firefox 和 Safari 未适配。
-
-基于 BossAutoApply 0.4 修改，保留原 MIT 许可与第三方许可。
+</details>
