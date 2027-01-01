@@ -1,9 +1,12 @@
 <div align="center">
 
-# 速投 → 面试工作台（BossIntern）
+# BossIntern · 实习、校招与全职求职助手
 
-**面向实习、校招与全职求职的开源本地工作台 & Model Context Protocol (MCP) Server**  
-浏览器端支持 **BOSS 直聘、牛客、实习僧** 多渠道筛选与投递（基础筛选无需 AI）；同时内置 **零依赖本地 MCP Server（[`mcp-plugin/server.py`](mcp-plugin/server.py)）**，可直接接入 Cursor、Claude Code、Claude Desktop、Cherry Studio 等 AI 客户端。
+**先用网页筛岗位，再用 Edge 插件批量投递。**
+
+[**免费打开网页版**](https://onelastxuan.github.io/boss-intern-assistant/)　·　[**安装 Edge 求职助手**](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)　·　[**GitHub 进阶版下载**](#advanced)
+
+无需注册或配置 API。网页版可直接试用示例岗位，也能在浏览器里解析文字版 PDF。
 
 [![GitHub Stars](https://img.shields.io/github/stars/onelastxuan/boss-intern-assistant?style=flat&logo=github&label=Stars)](https://github.com/onelastxuan/boss-intern-assistant/stargazers)
 [![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
@@ -12,33 +15,27 @@
 [![PyPI](https://img.shields.io/pypi/v/boss-intern-mcp?label=PyPI)](https://pypi.org/project/boss-intern-mcp/)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
+</div>
+
+<a id="quickstart"></a>
+## 第一次使用
+
+1. **筛岗位**　打开[免费网页版](https://onelastxuan.github.io/boss-intern-assistant/)，选择实习或全职，套用 15 套模板中的一套。可粘贴招聘信息，按城市、公司和关键词筛选，查看排除原因。
+2. **装插件**　在桌面版 Edge 打开[商店原条目](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)，核对发布者 `onelastxuan`，点击「获取」并确认添加。商店版无需下载 ZIP 或开启开发者模式。
+3. **核对后投递**　在同一窗口登录 BOSS 直聘、牛客或实习僧，打开岗位列表。用插件核对公司和岗位，逐批授权后再开始自动沟通或投递站内简历。
+
+> 网页联动需要 Edge 求职助手 **1.7.8 或以上**。若商店仍提供旧版，请先从扩展图标打开工作台独立使用。新版安装后刷新网页，选择平台并同步筛选。网页示例、粘贴内容和 PDF 不会作为投递清单传给插件。进度回传默认关闭，网页手动记录单独保存。
+
+[试试数据与 BI 模板](https://onelastxuan.github.io/boss-intern-assistant/#intern-3) · [AI 产品模板](https://onelastxuan.github.io/boss-intern-assistant/#intern-1) · [金融与量化模板](https://onelastxuan.github.io/boss-intern-assistant/#intern-5) · [提交反馈](https://github.com/onelastxuan/boss-intern-assistant/issues) · [隐私说明](PRIVACY.md)
+
+<a id="advanced"></a>
+## GitHub 进阶版与桌面软件
+
+需要多城市轮询、邮件工具或 AI 客户端接入时，再选择下面的版本。只使用网页或商店版的用户可以跳过。不同版本的功能和本地记录不完全相同，同一批岗位请只在一个版本启动。
+
 <!-- downloads:start -->
 **[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**　·　**[接入 MCP Server（AI 客户端）](#mcp-server)**
 <!-- downloads:end -->
-
-[**安装与试用**](#quickstart) · [**MCP Server 接入（7 Tools）**](#mcp-server) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
-
-> 觉得帮到了你，欢迎点一下右上角 ⭐ **Star**，让更多在找实习和工作的同学看到这个开源工具。
-
-</div>
-
----
-
-## 为什么做这个工具？
-
-我自己也在找实习。每天在 BOSS 直聘、牛客和各种招聘页之间来回切，光是一眼避开外包/中介/错位岗位、换城市翻页、记录投过哪家，就要耗掉大量时间。
-
-市面上的求职工具大多只盯社招 BOSS 单平台，或者要配复杂的后端运行环境。所以我做了这套 **本地优先、MIT 开源、无需编程** 的双形态工具：
-- **桌面工作台 / 浏览器插件**：把「筛选排雷 → 多渠道投递 → 跨平台去重 → 约面后备面」整条链路收进一个界面里；
-- **Model Context Protocol (MCP) Server**（[`mcp-plugin/server.py`](mcp-plugin/server.py)）：把核心的排雷规则、在华外企直招拉取、招聘邮箱提取与防重账本开放给任意 AI 客户端直接调用。
-
----
-
-<a id="quickstart"></a>
-
-## 安装与试用
-
-> **普通用户请直接下载打包好的发行版，不需要克隆源码或执行编译命令。**
 
 **Windows 桌面预览版**　完整解压，运行 BossIntern 文件夹中的 BossIntern.exe。首次从 Google 下载约 218 MB 的 Chrome for Testing，启动器未签名。点「打开三个平台」分别登录，后续沿用有效会话。遇到旧版启动拦截页请使用完整新版包。
 
