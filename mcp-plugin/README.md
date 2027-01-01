@@ -1,6 +1,6 @@
 # BossIntern MCP Plugin v0.2.0（完整聚合版 · 跨端 AI 插件）
 
-![BossIntern MCP 10 秒实机演示](./demo.gif)
+![BossIntern MCP 10 秒实机演示](https://raw.githubusercontent.com/onelastxuan/boss-intern-assistant/main/mcp-plugin/demo.gif)
 
 让 **Antigravity、Claude Code、Codex、Cursor、Cherry Studio** 等任意支持 MCP / SKILL 的 AI 客户端，直接调用 **BossIntern 完整聚合版引擎**（非商店精简版）——**零第三方依赖、免配额外大模型 API Key、100% 本地隐私安全**。
 

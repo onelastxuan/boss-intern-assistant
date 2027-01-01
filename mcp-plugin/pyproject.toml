@@ -5,15 +5,45 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "boss-intern-mcp"
 version = "0.2.0"
-description = "Full-edition local-first MCP server for job search in China: concurrent foreign-company ATS fetcher (Greenhouse/Lever/SmartRecruiters), outsourcing/scam company filter, recruit-email parser, resume track router, and cross-channel dedup tracker."
+description = "Zero-dependency local-first MCP server for job search in China: concurrent foreign-company ATS fetcher (Greenhouse/Lever/SmartRecruiters), outsourcing/scam company filter, recruit-email parser, resume track router, and cross-channel dedup tracker."
 readme = "README.md"
 requires-python = ">=3.9"
-license = { text = "MIT" }
-keywords = ["mcp", "model-context-protocol", "job-search", "intern", "china", "greenhouse", "lever", "cursor", "claude-code"]
+license = "MIT"
+authors = [{ name = "onelastxuan" }]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "job-search",
+    "intern",
+    "china",
+    "greenhouse",
+    "lever",
+    "smartrecruiters",
+    "cursor",
+    "claude-code",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
 dependencies = []
 
+[project.urls]
+Homepage = "https://github.com/onelastxuan/boss-intern-assistant/tree/main/mcp-plugin"
+Repository = "https://github.com/onelastxuan/boss-intern-assistant"
+Issues = "https://github.com/onelastxuan/boss-intern-assistant/issues"
+
 [project.scripts]
-boss-intern-mcp = "server:main"
+boss-intern-mcp = "boss_intern_mcp.server:main"
 
 [tool.setuptools]
-py-modules = ["server"]
+packages = ["boss_intern_mcp"]
