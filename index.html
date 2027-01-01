@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
 <title>BossIntern · 免费实习与全职岗位筛选器</title>
 <meta name="description" content="粘贴招聘信息，本地筛选实习与全职岗位。15 套专业规则、PDF 简历方向推荐、投递进度管理，无需登录或 API。">
-<link rel="stylesheet" href="main.css?v=2"><script defer src="rules.js"></script><script defer src="quality.js"></script><script defer src="templates.js"></script><script defer src="app.js"></script><script defer src="connect.js?v=2"></script></head>
+<link rel="stylesheet" href="main.css?v=2"><script defer src="rules.js"></script><script defer src="quality.js"></script><script defer src="templates.js"></script><script defer src="app.js"></script><script defer src="connect.js?v=3"></script></head>
 <body><header><nav><strong><i>B</i> BossIntern</strong><button id="home" class="on">岗位筛选</button><button id="library">规则广场</button><button id="log">投递记录</button><a href="https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll" target="_blank" rel="noreferrer">Edge 插件 ↗</a></nav></header>
 <main>
 <div id="work">
@@ -11,7 +11,7 @@
 <svg viewBox="0 0 320 202" aria-hidden="true"><g transform="rotate(-12 155 98)"><rect x="66" y="22" width="135" height="166" rx="14" fill="#1742dd"/><rect x="85" y="43" width="48" height="8" rx="4" fill="#89afff"/></g><g transform="rotate(10 166 102)"><rect x="115" y="11" width="132" height="170" rx="15" fill="white" stroke="#ccd9fe"/><circle cx="143" cy="41" r="12" fill="#ffd468"/><path stroke="#b8ccff" stroke-width="7" stroke-linecap="round" d="M166 37h56M166 48h29M136 77h85M136 96h69M136 115h43M136 134h72"/></g><circle cx="230" cy="136" r="42" fill="#2ac18b" stroke="#eef4ff" stroke-width="6"/><path d="m211 135 13 13 25-27" stroke="white" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path fill="#ffb535" d="M40 33q2 20 20 21-18 2-20 21-2-19-20-21 18-1 20-21"/></svg></section>
 <section id="biPanel"><h2>自动投递 <small id="biVersion"></small><button id="biCheck">重新检测</button></h2>
 <div><label><input type="checkbox" value="boss" checked> BOSS 直聘</label><label><input type="checkbox" value="nc" checked> 牛客</label><label><input type="checkbox" value="sx" checked> 实习僧</label><a id="installEdge" class="primary" href="https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll" target="_blank" rel="noreferrer">去 Edge 商店安装 ↗</a><button hidden class="primary" id="biReview" disabled>同步筛选并核对岗位 →</button></div>
-<p>在同一 Edge 窗口打开招聘列表并登录。点击后把类型、城市、企业档位、关键词、优先公司与所选平台交给插件，按真实在招列表重新筛选。示例、粘贴内容和简历不传入。核对并授权后才会投递。</p>
+<label id="searchRow" hidden>平台搜索词 <input type="search" maxlength="60" id="biQuery" placeholder="默认取首个职位包含词，留空看推荐"></label><p>1.7.9 起点击搜岗会向所选平台提交搜索词，BOSS 优先搜索首个可识别城市，全部城市在本机筛选。请先登录各平台。旧版需手动打开列表。点击后把类型、城市、企业档位、关键词、优先公司与所选平台交给插件，按真实在招列表重新筛选。示例、粘贴内容和简历不传入。核对并授权后才会投递。</p>
 <small id="biStatus" role="status">在 Edge 商店确认添加后刷新本页。若商店仍提供旧版，可先打开插件独立使用。</small></section>
 <div class="grid"><aside><h2>筛选偏好 <button id="reset">重置</button></h2><div id="mode"><button class="on">实习</button><button>全职</button></div>
 <label>推荐规则<select id="template"></select></label><button id="share">复制模板链接 ↗</button>
