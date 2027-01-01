@@ -104,8 +104,6 @@ Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Codex, Cherr
     "boss-intern": {
       "command": "uvx",
       "args": [
-        "--from",
-        "git+https://github.com/onelastxuan/boss-intern-assistant.git#subdirectory=mcp-plugin",
         "boss-intern-mcp"
       ]
     }
