@@ -9,12 +9,13 @@
 [![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/onelastxuan/boss-intern-assistant/total?label=总下载量)](https://github.com/onelastxuan/boss-intern-assistant/releases)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
+[![MCP Server](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-blue)](#mcp-server)
 
 <!-- downloads:start -->
-**[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**
+**[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**　·　**[接入 MCP Server（Cursor / Claude / AI 客户端）](#mcp-server)**
 <!-- downloads:end -->
 
-[**安装与试用**](#quickstart) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
+[**安装与试用**](#quickstart) · [**MCP Server 接入**](#mcp-server) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
 
 > 觉得帮到了你，欢迎点一下右上角 ⭐ **Star**，让更多在找实习和工作的同学看到这个开源工具。
 
@@ -65,6 +66,62 @@
 | **外企在华岗位（实验性）** | 外企入口分散在 Greenhouse/Lever/Workday | 单独隔离实验入口，集中查新在华开放岗，不拖慢国内主渠道 |
 | **跨渠道账本 & AI 辅助** | 海投记混、简历不知匹配哪家 | 跨渠道自动查重、CSV 导出；支持拖入配置文件一键测通全局 AI API（基础筛选无需 AI，接口异常自动回退本地规则） |
 | **一键准备面试** | 约面紧张忘词、八股不贴合 JD | 从投递记录一键导出目标岗位 `context.txt`，联动独立开源的 [AI 面试练习提词器](https://github.com/onelastxuan/ai-teleprompter) 模拟追问 |
+
+---
+
+<a id="mcp-server"></a>
+
+## 🤖 Model Context Protocol (MCP) Server
+
+This repository also ships a **zero-dependency, 100% local-first Model Context Protocol (MCP) server** (`stdio` JSON-RPC 2.0, pure Python 3 stdlib) in [`mcp-plugin/server.py`](mcp-plugin/server.py) with packaging metadata in [`mcp-plugin/pyproject.toml`](mcp-plugin/pyproject.toml) and full docs in [`mcp-plugin/README.md`](mcp-plugin/README.md).
+
+Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Cherry Studio**, and any MCP-compatible AI client.
+
+![BossIntern MCP Server Demo](mcp-plugin/demo.gif)
+
+### Exposed MCP Tools (7 Tools)
+
+| MCP Tool Name | Description |
+| :--- | :--- |
+| `score_and_filter_company` | Batch/single S/A/B/C/D company & role classifier (flags outsourcing, staffing agencies, real-estate brokers, training scams, unfunded firms, excluded tech stacks, and degree mismatches). |
+| `fetch_foreign_china_jobs` | Concurrent 3-channel live fetcher for mainland-China roles at foreign tech/quant firms via **Greenhouse (14+ boards), Lever, and SmartRecruiters** public APIs (no login required, ~2.8s). |
+| `extract_recruit_email_lead` | Parses public recruiting posts to de-obfuscate `[at]/[dot]` emails, check post freshness, block stopped/paid-referral posts, and extract hiring-intent evidence. |
+| `route_resume_direction` | Routes a target job title/JD to the best-matching resume track (`dev` / `data` / `product` / `fde` / `eval` / `algorithm` / `quant`). |
+| `check_and_record_application` | Local-only cross-channel normalized deduplication tracker (`~/.boss-intern/tracker.json`) supporting `check`, `add`, `update_status`, `list`, and `stats`. |
+| `prepare_mail_draft` | Generates a safe local `.eml` email draft for human-in-the-loop (HITL) review; never sends email automatically. |
+| `generate_interview_context` | Packages target company, role, JD, and candidate summary into an anti-hallucination 5-round high-pressure mock interview brief. |
+
+### Quick MCP Setup (`mcpServers` JSON)
+
+**Option 1: One-line install via `uvx` (no clone required)**
+
+```json
+{
+  "mcpServers": {
+    "boss-intern": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/onelastxuan/boss-intern-assistant.git#subdirectory=mcp-plugin",
+        "boss-intern-mcp"
+      ]
+    }
+  }
+}
+```
+
+**Option 2: Run directly with Python 3 (zero external dependencies)**
+
+```json
+{
+  "mcpServers": {
+    "boss-intern": {
+      "command": "python",
+      "args": ["/path/to/boss-intern-assistant/mcp-plugin/server.py"]
+    }
+  }
+}
+```
 
 ---
 
