@@ -32,8 +32,6 @@
     "boss-intern": {
       "command": "uvx",
       "args": [
-        "--from",
-        "git+https://github.com/onelastxuan/boss-intern-assistant.git#subdirectory=mcp-plugin",
         "boss-intern-mcp"
       ]
     }
