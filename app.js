@@ -9,7 +9,7 @@ let timer
 function toast(t){
  const o=document.querySelector('output');o.hidden=false;o.textContent=t;clearTimeout(timer);timer=setTimeout(()=>o.hidden=true,3200)
 }
-function modal(t){
+function modal(t){body.ondrop=body.ondragover=null;
  $('heading').textContent=t;$('body').replaceChildren();$('box').showModal();return $('body')
 }
 function load(k,def){try{return JSON.parse(localStorage.getItem('biweb.'+k))??def}catch{return def}}
@@ -163,7 +163,7 @@ $('resume').onclick=()=>{
  input.onchange=()=>pdf(input.files[0])
  root.ondragover=e=>e.preventDefault();root.ondrop=e=>{e.preventDefault();pdf(e.dataTransfer.files[0])}
 }
-$('box').onclose=()=>{$('body').ondrop=$('body').ondragover=null;$('body').replaceChildren()}
+$('box').onclose=()=>{if(box.open)return;$('body').ondrop=$('body').ondragover=null;$('body').replaceChildren()}
 $('privacy').onclick=()=>add(modal('数据与使用说明'),'p','本站由 GitHub Pages 托管。打开网页会请求站点资源，托管方可接收 IP 等连接信息。简历仅在浏览器内读取前 10 页，岗位文本在当前页面处理。筛选偏好、留言和手动记录保存在此站点的浏览器存储，清除站点数据可删除。导出文件需自行保管。\n\n精选、均衡、广投分别使用 75、60、35 分职责门槛。缺少职责时只做初筛。公司规模、融资和标题为规则判断依据。模板来自通用求职方向，无实时热度统计。\n\n网页不能读取其他网站登录状态，不会替你投递。插件需另外安装，当前未同步网页记录。')
 function launch(){
  const m=location.hash.match(/^#(intern|full)-(\d+)$/)
@@ -174,4 +174,5 @@ function launch(){
  }
 }
 window.onhashchange=launch;launch()
+
 
