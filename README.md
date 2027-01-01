@@ -2,20 +2,20 @@
 
 # 速投 → 面试工作台（BossIntern）
 
-**面向实习、校招与全职求职的开源本地工作台**  
-实习模式支持 **BOSS 直聘、牛客、实习僧**，可单选或同时启动。各渠道独立运行，基础筛选无需 AI。
+**面向实习、校招与全职求职的开源本地工作台 & Model Context Protocol (MCP) Server**  
+浏览器端支持 **BOSS 直聘、牛客、实习僧** 多渠道筛选与投递（基础筛选无需 AI）；同时内置 **零依赖本地 MCP Server（[`mcp-plugin/server.py`](mcp-plugin/server.py)）**，可直接接入 Cursor、Claude Code、Claude Desktop、Cherry Studio 等 AI 客户端。
 
 [![GitHub Stars](https://img.shields.io/github/stars/onelastxuan/boss-intern-assistant?style=flat&logo=github&label=Stars)](https://github.com/onelastxuan/boss-intern-assistant/stargazers)
 [![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/onelastxuan/boss-intern-assistant/total?label=总下载量)](https://github.com/onelastxuan/boss-intern-assistant/releases)
-[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 [![MCP Server](https://img.shields.io/badge/MCP-Model%20Context%20Protocol-blue)](#mcp-server)
+[![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 <!-- downloads:start -->
-**[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**　·　**[接入 MCP Server（Cursor / Claude / AI 客户端）](#mcp-server)**
+**[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**　·　**[接入 MCP Server（AI 客户端）](#mcp-server)**
 <!-- downloads:end -->
 
-[**安装与试用**](#quickstart) · [**MCP Server 接入**](#mcp-server) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
+[**安装与试用**](#quickstart) · [**MCP Server 接入（7 Tools）**](#mcp-server) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
 
 > 觉得帮到了你，欢迎点一下右上角 ⭐ **Star**，让更多在找实习和工作的同学看到这个开源工具。
 
@@ -27,7 +27,9 @@
 
 我自己也在找实习。每天在 BOSS 直聘、牛客和各种招聘页之间来回切，光是一眼避开外包/中介/错位岗位、换城市翻页、记录投过哪家，就要耗掉大量时间。
 
-市面上的求职工具大多只盯社招 BOSS 单平台，或者要配复杂的后端运行环境。所以我做了这套 **本地优先、MIT 开源、无需编程** 的工作台，把**「筛选排雷 → 多渠道投递 → 跨平台去重 → 约面后备面」**整条链路收进一个界面里。
+市面上的求职工具大多只盯社招 BOSS 单平台，或者要配复杂的后端运行环境。所以我做了这套 **本地优先、MIT 开源、无需编程** 的双形态工具：
+- **桌面工作台 / 浏览器插件**：把「筛选排雷 → 多渠道投递 → 跨平台去重 → 约面后备面」整条链路收进一个界面里；
+- **Model Context Protocol (MCP) Server**（[`mcp-plugin/server.py`](mcp-plugin/server.py)）：把核心的排雷规则、在华外企直招拉取、招聘邮箱提取与防重账本开放给任意 AI 客户端直接调用。
 
 ---
 
@@ -65,6 +67,7 @@
 | **公开邮箱直投** | 0 实习在招聘软件已读不回 | 独立本地邮箱整理套件：公开邮箱提取、按收件人防重、按方向挂 PDF 生成草稿、发前人工终审 |
 | **外企在华岗位（实验性）** | 外企入口分散在 Greenhouse/Lever/Workday | 单独隔离实验入口，集中查新在华开放岗，不拖慢国内主渠道 |
 | **跨渠道账本 & AI 辅助** | 海投记混、简历不知匹配哪家 | 跨渠道自动查重、CSV 导出；支持拖入配置文件一键测通全局 AI API（基础筛选无需 AI，接口异常自动回退本地规则） |
+| **MCP Server（AI 客户端接入）** | 想在 Cursor / Claude 中一句话查岗排雷 | 内置零依赖标准 `stdio` JSON-RPC 2.0 MCP Server（[`mcp-plugin/server.py`](mcp-plugin/server.py)），暴露 7 个工具，支持 `uvx` 一行接入 |
 | **一键准备面试** | 约面紧张忘词、八股不贴合 JD | 从投递记录一键导出目标岗位 `context.txt`，联动独立开源的 [AI 面试练习提词器](https://github.com/onelastxuan/ai-teleprompter) 模拟追问 |
 
 ---
@@ -73,9 +76,9 @@
 
 ## 🤖 Model Context Protocol (MCP) Server
 
-This repository also ships a **zero-dependency, 100% local-first Model Context Protocol (MCP) server** (`stdio` JSON-RPC 2.0, pure Python 3 stdlib) in [`mcp-plugin/server.py`](mcp-plugin/server.py) with packaging metadata in [`mcp-plugin/pyproject.toml`](mcp-plugin/pyproject.toml) and full docs in [`mcp-plugin/README.md`](mcp-plugin/README.md).
+This repository ships a **zero-dependency, 100% local-first Model Context Protocol (MCP) Server** (`stdio` JSON-RPC 2.0, pure Python 3 stdlib) in [`mcp-plugin/server.py`](mcp-plugin/server.py), with packaging in [`mcp-plugin/pyproject.toml`](mcp-plugin/pyproject.toml), agent skill guide in [`mcp-plugin/SKILL.md`](mcp-plugin/SKILL.md), and full documentation in [`mcp-plugin/README.md`](mcp-plugin/README.md).
 
-Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Cherry Studio**, and any MCP-compatible AI client.
+Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Codex, Cherry Studio**, and any standard MCP client.
 
 ![BossIntern MCP Server Demo](mcp-plugin/demo.gif)
 
@@ -83,7 +86,7 @@ Compatible with **Claude Desktop, Claude Code, Cursor, Antigravity, Cherry Studi
 
 | MCP Tool Name | Description |
 | :--- | :--- |
-| `score_and_filter_company` | Batch/single S/A/B/C/D company & role classifier (flags outsourcing, staffing agencies, real-estate brokers, training scams, unfunded firms, excluded tech stacks, and degree mismatches). |
+| `score_and_filter_company` | Batch/single S/A/B/C/D company & role classifier (up to 50 items per call). Flags outsourcing, staffing agencies, real-estate brokers, training scams, unfunded firms, excluded tech stacks, and degree mismatches. |
 | `fetch_foreign_china_jobs` | Concurrent 3-channel live fetcher for mainland-China roles at foreign tech/quant firms via **Greenhouse (14+ boards), Lever, and SmartRecruiters** public APIs (no login required, ~2.8s). |
 | `extract_recruit_email_lead` | Parses public recruiting posts to de-obfuscate `[at]/[dot]` emails, check post freshness, block stopped/paid-referral posts, and extract hiring-intent evidence. |
 | `route_resume_direction` | Routes a target job title/JD to the best-matching resume track (`dev` / `data` / `product` / `fde` / `eval` / `algorithm` / `quant`). |
@@ -167,4 +170,3 @@ node build.cjs
 ```
 
 </details>
-
