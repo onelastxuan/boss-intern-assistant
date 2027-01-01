@@ -10,6 +10,8 @@ function fixture(fail=false){
  return {buttons,get,links,copied}
 }
 const repo='https://github.com/onelastxuan/boss-intern-assistant'
+const footer='项目名称：BossIntern\nGitHub 搜索：boss-intern-assistant'
+const noUrl=text=>{assert.ok(text.endsWith(footer));assert.doesNotMatch(text,/(?:https?:\/\/|www\.|github\.com)/i)}
 test('project link copies on one click with fallback',async()=>{
  for(const blocked of [true,false]){
   const a=fixture(blocked);await a.get('shareLink').onclick()
@@ -19,14 +21,39 @@ test('project link copies on one click with fallback',async()=>{
 test('draft changes locally and copies before opening creator',async()=>{
  const a=fixture(),d=a.get('shareDraft'),first=d.value
  a.get('shareNext').onclick();assert.notEqual(d.value,first)
- assert.ok(d.value.includes(repo));d.value='修改后的正文'
+ noUrl(d.value);d.value='修改后的正文'
  await a.get('shareGo').onclick()
  assert.deepEqual(a.copied,[d.value]);assert.equal(a.links[0].hostname,'creator.xiaohongshu.com')
  a.buttons[1].onclick();await a.get('shareGo').onclick();assert.equal(a.links.length,1)
  a.buttons[0].onclick();assert.equal(d.value,'修改后的正文')
 })
-test('weibo composer receives public URL once',async()=>{
- const a=fixture();a.buttons[2].onclick();await a.get('shareGo').onclick()
+test('all six default drafts and regenerated versions share only plain text',async()=>{
+ const a=fixture(),d=a.get('shareDraft')
+ for(let i=0;i<a.buttons.length;i++){
+  a.buttons[i].onclick()
+  const first=d.value
+  for(let j=0;j<2;j++){
+   noUrl(d.value)
+   if(j)assert.notEqual(d.value,first)
+   await a.get('shareCopy').onclick()
+   assert.equal(a.copied.at(-1),d.value)
+   await a.get('shareGo').onclick()
+   if(i===0)assert.equal(a.links.at(-1).hostname,'creator.xiaohongshu.com')
+   if(i===1)assert.equal(a.copied.at(-1),d.value)
+   if(i===2){
+    const u=a.links.at(-1)
+    assert.equal(u.hostname,'service.weibo.com')
+    assert.equal(u.searchParams.get('title'),d.value)
+    assert.equal(u.searchParams.has('url'),false)
+   }
+   a.get('shareNext').onclick()
+  }
+  assert.equal(d.value,first)
+ }
+})
+test('weibo composer only receives project URL if explicitly added by user',async()=>{
+ const a=fixture();a.buttons[2].onclick();a.get('shareDraft').value+='\n'+repo
+ await a.get('shareGo').onclick()
  const u=a.links[0];assert.equal(u.hostname,'service.weibo.com')
  assert.equal(u.searchParams.get('url'),repo);assert.ok(!u.searchParams.get('title').includes(repo))
 })
