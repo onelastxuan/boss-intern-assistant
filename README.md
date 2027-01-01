@@ -1,8 +1,10 @@
 # BossIntern · 实习与全职求职助手
 
+**[按使用场景选版本](docs/scenarios.md)**　[更新已有版本](docs/scenarios.md#已经装过想更新)　[AI 助手请先读 AGENTS.md](AGENTS.md)
+
 在 BOSS 直聘、牛客和实习僧找岗位，按城市、职位关键词和企业条件筛选，核对清单后再决定投给谁。
 
-**[免费试用网页](https://onelastxuan.github.io/boss-intern-assistant/)**　[在 Edge 商店安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)　[给 AI 助手的版本导航](AGENTS.md)
+**[免费试用网页](https://onelastxuan.github.io/boss-intern-assistant/)**　[在 Edge 商店安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)
 
 ## 选一个版本
 
@@ -12,7 +14,9 @@
 | **自用版（开源进阶插件）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip) | [解压安装与功能图解](docs/personal.md) |
 | **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
 
-三个版本独立更新。GitHub 的 Latest 目前指自用插件，不能据此判断商店版本。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
+<!-- edge-source --> Edge 源码版本 **1.7.9**，商店可用版本请查 Edge 扩展管理页。
+
+三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
 
 <a id="quickstart"></a>
 
