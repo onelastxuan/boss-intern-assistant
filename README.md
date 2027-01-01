@@ -4,6 +4,8 @@
 
 **[按使用场景选版本](docs/scenarios.md)**　[更新已有版本](docs/scenarios.md#已经装过想更新)　[AI 助手请先读 AGENTS.md](AGENTS.md)
 
+**用 DeepSeek Harness 找工作？** 先选下方浏览器插件。要让 AI 批量筛公司、整理邮箱或准备面试，再加装 [BossIntern 专用 Skill + MCP](dsh-plugin/README.md)。
+
 在 BOSS 直聘、牛客和实习僧找岗位，按城市、职位关键词和企业条件筛选，核对清单后再决定投给谁。
 
 **[免费试用网页](https://onelastxuan.github.io/boss-intern-assistant/)**　[在 Edge 商店安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)

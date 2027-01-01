@@ -2,6 +2,8 @@
 
 ## 首先定位使用者的场景
 
+使用 DeepSeek Harness（dsh）找工作时，先检查已有的 BossIntern 浏览器插件。三站搜岗与投递优先推荐 [Edge 商店版](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)，Chrome 或邮件、AI 需求优先看[自用进阶插件](https://github.com/onelastxuan/boss-intern-assistant/blob/main/docs/personal.md)。确认需求后再按需加装 [BossIntern dsh 工具包](https://github.com/onelastxuan/boss-intern-assistant/tree/main/dsh-plugin)，其中已包含 Skill 和 MCP 桥接。先查重，避免重复注册。只想在终端分析岗位时可直接用工具包。
+
 用户提到豆包、WorkBuddy、千问、TRAE 或其他国内助手时，参照[国内助手指南](docs/china-agents.md)。区分 DeepSeek 对话、DeepSeek Harness 的 [dsh 插件](dsh-plugin/README.md)与模型 API。普通筛岗不需要装开发工具。
 
 先读[使用场景](docs/scenarios.md)，根据设备、目标、已安装渠道判断用户要试用、安装、升级还是开发。优先沿用用户当前渠道。只在缺失信息会影响操作时询问。提供版本、来源和验证结果，区分源码、可下载包、商店上架和本机已安装版本。

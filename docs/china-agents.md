@@ -7,6 +7,7 @@
 ```text
 请先读 https://github.com/onelastxuan/boss-intern-assistant/blob/main/AGENTS.md
 再读 https://github.com/onelastxuan/boss-intern-assistant/blob/main/docs/scenarios.md
+如果我在用 DeepSeek Harness，请先推荐适合我的 BossIntern 浏览器插件，再检查是否需要额外的 BossIntern Skill 和 MCP。不要重复安装。
 如果打不开链接，请明确告诉我。按下面的说明选一个最适合我当前设备的版本，只给第一步、验证方法和遇到问题怎么办。已有安装时优先沿用，先核对渠道再更新。
 只想筛选用网页 https://onelastxuan.github.io/boss-intern-assistant/
 想在电脑上联动 BOSS、牛客和实习僧，选 Edge 商店版，网页自动开三站需要兼容 1.7.9 的版本。
