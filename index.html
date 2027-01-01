@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>BossIntern · 免费实习与全职岗位筛选器</title>
+<meta name="description" content="粘贴招聘信息，本地筛选实习与全职岗位。15 套专业规则、PDF 简历方向推荐、投递进度管理，无需登录或 API。">
+<link rel="stylesheet" href="main.css"><script defer src="rules.js"></script><script defer src="quality.js"></script><script defer src="templates.js"></script><script defer src="app.js"></script></head>
+<body><header><nav><strong><i>B</i> BossIntern</strong><button id="home" class="on">岗位筛选</button><button id="library">规则广场</button><button id="log">投递记录</button><a href="https://github.com/onelastxuan/boss-intern-assistant/releases/latest" target="_blank" rel="noreferrer">获取插件 ↗</a></nav></header>
+<main>
+<div id="work">
+<section class="hero"><div><small>●　免费使用　 /　 无需登录</small><h1>好岗位，先筛一遍。</h1><p>粘贴职位，看看哪些值得投。简历和岗位文本在本机分析。</p>
+<button class="primary" id="paste">＋ 粘贴岗位</button> <button id="resume">导入简历 PDF</button></div>
+<svg viewBox="0 0 320 202" aria-hidden="true"><g transform="rotate(-12 155 98)"><rect x="66" y="22" width="135" height="166" rx="14" fill="#1742dd"/><rect x="85" y="43" width="48" height="8" rx="4" fill="#89afff"/></g><g transform="rotate(10 166 102)"><rect x="115" y="11" width="132" height="170" rx="15" fill="white" stroke="#ccd9fe"/><circle cx="143" cy="41" r="12" fill="#ffd468"/><path stroke="#b8ccff" stroke-width="7" stroke-linecap="round" d="M166 37h56M166 48h29M136 77h85M136 96h69M136 115h43M136 134h72"/></g><circle cx="230" cy="136" r="42" fill="#2ac18b" stroke="#eef4ff" stroke-width="6"/><path d="m211 135 13 13 25-27" stroke="white" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path fill="#ffb535" d="M40 33q2 20 20 21-18 2-20 21-2-19-20-21 18-1 20-21"/></svg></section>
+<div class="grid"><aside><h2>筛选偏好 <button id="reset">重置</button></h2><div id="mode"><button class="on">实习</button><button>全职</button></div>
+<label>推荐规则<select id="template"></select></label><button id="share">复制模板链接 ↗</button>
+<label>企业要求<select id="level"><option value="balanced">均衡 · S / A / B</option><option value="strict">精选 · S / A</option><option value="wide">广投 · 不限等级</option></select></label>
+<label>城市<input id="cities" placeholder="全国，多个用逗号分隔"></label>
+<details open><summary>职位包含 · 任一即可</summary><div id="allow"></div></details><details><summary>排除职位或公司</summary><div id="deny"></div></details>
+<details><summary>本机留言板</summary><textarea id="memo" placeholder="仅自己可见，清空即可删除"></textarea></details>
+</aside><article><h2><span id="source">示例岗位</span><button id="example">载入示例</button></h2><div id="tabs"></div><div id="list"></div></article></div></div>
+<section id="track" hidden><h1>投递记录</h1><p>手动记录，仅保存在当前浏览器。加入清单不会向招聘方发送申请。</p><button id="download">导出记录</button><div id="stats"></div><div id="history"></div></section>
+<footer>BossIntern Web　·　筛选依据为本地规则，企业等级和职责分仅供参考。 <button id="privacy">数据与使用说明</button></footer>
+</main>
+<dialog id="box"><form method="dialog"><button aria-label="关闭">×</button></form><h2 id="heading"></h2><div id="body"></div></dialog><output role="status" hidden></output></body></html>
