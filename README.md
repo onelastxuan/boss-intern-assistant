@@ -20,6 +20,8 @@
 <a id="quickstart"></a>
 ## 第一次使用
 
+[Edge 1.7.9 操作指南与源码](edge/README.md) · 网页一键并行搜岗需要 1.7.9，商店在审期间请核对已安装版本。均衡档会标记并保留企业资料不全的岗位，核对清单后再授权。
+
 1. **筛岗位**　打开[免费网页版](https://onelastxuan.github.io/boss-intern-assistant/)，选择实习或全职，套用 15 套模板中的一套。可粘贴招聘信息，按城市、公司和关键词筛选，查看排除原因。
 2. **装插件**　在桌面版 Edge 打开[商店原条目](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)，核对发布者 `onelastxuan`，点击「获取」并确认添加。商店版无需下载 ZIP 或开启开发者模式。
 3. **核对后投递**　在同一窗口登录 BOSS 直聘、牛客或实习僧，打开岗位列表。用插件核对公司和岗位，逐批授权后再开始自动沟通或投递站内简历。
@@ -174,3 +176,4 @@ node build.cjs
 ```
 
 </details>
+
