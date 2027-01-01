@@ -23,3 +23,4 @@
 | 用户场景或产品入口改变 | 同步 README、AGENTS.md、docs/scenarios.md 及对应指南。各智能体入口保持短链接，避免重复维护规则 |
 
 可将 node sync-versions.cjs 接在自己的发布脚本末尾。仓库当前不会在发版后自动写回主分支。
+更新助手适配时，请核对 [国内助手指南](china-agents.md)、根目录项目指引与 dsh-plugin 的技能说明。保留聊天窗口可复制的简版指令。

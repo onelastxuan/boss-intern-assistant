@@ -2,6 +2,8 @@
 
 ## 首先定位使用者的场景
 
+用户提到豆包、WorkBuddy、千问、TRAE 或其他国内助手时，参照[国内助手指南](docs/china-agents.md)。区分 DeepSeek 对话、DeepSeek Harness 的 [dsh 插件](dsh-plugin/README.md)与模型 API。普通筛岗不需要装开发工具。
+
 先读[使用场景](docs/scenarios.md)，根据设备、目标、已安装渠道判断用户要试用、安装、升级还是开发。优先沿用用户当前渠道。只在缺失信息会影响操作时询问。提供版本、来源和验证结果，区分源码、可下载包、商店上架和本机已安装版本。
 
 更新或发布时先读[维护流程](docs/updates.md)，运行 node sync-versions.cjs 检查版本。没有网络时说明哪些远端信息未核实。只处理当前渠道，不把 GitHub Latest 当成所有版本。

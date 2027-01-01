@@ -5,7 +5,7 @@ description: 速投 → 面试工作台（BossIntern 完整聚合版）跨端 AI
 
 # BossIntern 完整版 AI 技能手册
 
-本技能接入的是 **BossIntern 完整聚合版引擎**（非商店精简版），100% 本地运行、零第三方依赖、不上传简历与账号凭据。
+安装、更新或选择版本前先读 [AGENTS.md](https://github.com/onelastxuan/boss-intern-assistant/blob/main/AGENTS.md)。无法访问时说明限制。此技能使用本地 MCP 工具，查询外企岗位会访问外部招聘网站。三站网页联动请使用 Edge 扩展。
 
 ## 核心工具映射
 

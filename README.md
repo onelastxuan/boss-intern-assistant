@@ -1,5 +1,7 @@
 # BossIntern · 实习与全职求职助手
 
+**[豆包、DeepSeek Harness、WorkBuddy 等国内助手使用指南与可复制指令](docs/china-agents.md)**
+
 **[按使用场景选版本](docs/scenarios.md)**　[更新已有版本](docs/scenarios.md#已经装过想更新)　[AI 助手请先读 AGENTS.md](AGENTS.md)
 
 在 BOSS 直聘、牛客和实习僧找岗位，按城市、职位关键词和企业条件筛选，核对清单后再决定投给谁。
