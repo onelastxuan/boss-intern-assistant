@@ -3,14 +3,18 @@
 # 速投 → 面试工作台（BossIntern）
 
 **面向实习、校招与全职求职的开源本地工作台**  
-把 BOSS 直聘、牛客、公开招聘邮箱、外企在华岗位与面试练习串成一条闭环
+实习模式支持 **BOSS 直聘、牛客、实习僧**，可单选或同时启动。各渠道独立运行，基础筛选无需 AI。
 
 [![GitHub Stars](https://img.shields.io/github/stars/onelastxuan/boss-intern-assistant?style=flat&logo=github&label=Stars)](https://github.com/onelastxuan/boss-intern-assistant/stargazers)
 [![Latest Release](https://img.shields.io/github/v/release/onelastxuan/boss-intern-assistant?label=最新版本)](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/onelastxuan/boss-intern-assistant/total?label=总下载量)](https://github.com/onelastxuan/boss-intern-assistant/releases)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
-[**直接下载最新发行版（免编程）**](https://github.com/onelastxuan/boss-intern-assistant/releases/latest) · [**30 秒安装教程**](#-30-秒安装无需-nodejs) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
+<!-- downloads:start -->
+**[下载 Windows 桌面预览版 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip)**　·　**[下载 Chrome / Edge 插件 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip)**
+<!-- downloads:end -->
+
+[**安装与试用**](#quickstart) · [**安全与隐私说明**](PRIVACY.md) · [**防封与合规指南**](#-安全防封与合规边界) · [**反馈问题 / 许愿新功能**](https://github.com/onelastxuan/boss-intern-assistant/issues)
 
 > 觉得帮到了你，欢迎点一下右上角 ⭐ **Star**，让更多在找实习和工作的同学看到这个开源工具。
 
@@ -26,16 +30,28 @@
 
 ---
 
-## ⚡ 30 秒安装（无需 Node.js、无需命令行）
+<a id="quickstart"></a>
+
+## 安装与试用
 
 > **普通用户请直接下载打包好的发行版，不需要克隆源码或执行编译命令。**
 
-1. 点击打开 [**Releases 最新版本页**](https://github.com/onelastxuan/boss-intern-assistant/releases/latest)，下载打包好的浏览器扩展 ZIP 并解压（或下载 Windows 桌面预览版）。
+**Windows 桌面预览版**　完整解压，运行 BossIntern 文件夹中的 BossIntern.exe。首次从 Google 下载约 218 MB 的 Chrome for Testing，启动器未签名。点「打开三个平台」分别登录，后续沿用有效会话。遇到旧版启动拦截页请使用完整新版包。
+
+**Chrome / Edge 插件**　适合已经在浏览器登录的用户。
+
+1. 下载上方插件 ZIP 并解压。
 2. 在 Chrome / Edge 地址栏打开 `chrome://extensions` 或 `edge://extensions`，开启右上角 **「开发人员模式」**。
 3. 点击 **「加载已解压的扩展程序」**，选中解压出来的 **`extension`** 文件夹即可使用。
-4. **小白零门槛提示**：不会装或遇到报错？直接截屏发给你的 AI，或在插件「使用说明」顶部点 **「复制配置指令」** 贴给 AI，让它一步步带着你配置。
+4. 需要 AI 协助时，在弹窗点「更多工具」，复制配置指令。
 
-*(国内网络访问 GitHub 较慢时，建议同步发布至 Gitee 镜像 / Microsoft Edge 官方扩展商店后在此处补充一键直达入口。)*
+### 30 秒看懂三平台联动
+
+![三平台登录、筛选与进度示例](docs/quickstart.gif)
+
+演示使用示例数据，未提交申请。首次试用请先核对筛选条件和站内简历，建议从一个渠道开始。点击投递会实际发起 BOSS 沟通或提交站内简历。插件与桌面版的登录和记录独立，切换前请核对已投岗位。
+
+工作台首页底部可自愿开启本地使用统计，默认关闭。统计打开天数与首次确认所在天，只有自行复制并分享后维护者才会收到。
 
 ---
 
@@ -94,3 +110,4 @@ node build.cjs
 ```
 
 </details>
+
