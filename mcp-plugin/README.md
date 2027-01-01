@@ -1,30 +1,50 @@
-# BossIntern MCP Plugin（跨端 AI 客户端插件）
+# BossIntern MCP Plugin v0.2.0（完整聚合版 · 跨端 AI 插件）
 
-让 **Antigravity、Claude Code、Codex、Cursor** 等任意支持 MCP / SKILL 的 AI 客户端，直接调用你的本地求职工作台能力——**零第三方依赖（仅需 Python 3）、免配额外大模型 API Key（直接复用宿主 AI）、100% 本地隐私安全**。
+让 **Antigravity、Claude Code、Codex、Cursor、Cherry Studio** 等任意支持 MCP / SKILL 的 AI 客户端，直接调用 **BossIntern 完整聚合版引擎**（非商店精简版）——**零第三方依赖、免配额外大模型 API Key、100% 本地隐私安全**。
 
-## 内置 4 个 MCP 工具
-1. `score_and_filter_company`：按 `S/A/B/C/D` 规则瞬间排雷外包、中介、培训与未融资小作坊。
-2. `fetch_foreign_china_jobs`：免登录实时拉取在华外企公开 Greenhouse 岗位（支持实习/全职切换）。
-3. `check_and_record_application`：本机 `~/.boss-intern/tracker.json` 跨渠道防重账本与复盘统计。
-4. `generate_interview_context`：将目标 JD 与简历打包为 5 轮递进式高压模拟面试上下文。
+## 内置 7 个完整版 MCP 工具
+1. **`score_and_filter_company`**：完整版 `S/A/B/C/D` 规则（支持单家 & 一次批量 50 家），瞬间排雷外包、人力、房产经纪、培训、未融资与不匹配技术栈/学历。
+2. **`fetch_foreign_china_jobs`**：**三通道多线程并发**免登录拉取在华外企官方直招（Greenhouse 14 家 + Lever + SmartRecruiters），支持实习 / 全职 / 全部模式切换，~2 秒出结果。
+3. **`extract_recruit_email_lead`**：完整版小红书/公众号/官网招聘帖解析器，还原 `[at]/[dot]` 变形邮箱、校验时效、拦截已招满/付费内推并提取收简历语境证据。
+4. **`route_resume_direction`**：按岗位名与 JD 自动路由简历方向（AI Agent / Data / PM / FDE / AI Eval / 量化 / 算法）。
+5. **`check_and_record_application`**：本机 `~/.boss-intern/tracker.json` 跨渠道归一化防重账本（`check` / `add` / `update_status` / `list` / `stats`）。
+6. **`prepare_mail_draft`**：生成本地 `.eml` 邮件草稿与预览（HITL 人工确认，绝不静默发信）。
+7. **`generate_interview_context`**：防编造 5 轮递进式高压模拟面试上下文。
 
-## 30 秒接入配置（MCP JSON）
+## 方式一：一行免 Clone 接入（推荐，需已安装 `uv`）
 
-在你的 AI 客户端 MCP 配置文件（如 Cursor / Claude Desktop / Antigravity MCP 配置）中加入：
+在 Cursor / Claude Desktop / Claude Code / Antigravity / Cherry Studio 的 MCP 配置中加入：
+
+```json
+{
+  "mcpServers": {
+    "boss-intern": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "git+https://github.com/onelastxuan/boss-intern-assistant.git#subdirectory=mcp-plugin",
+        "boss-intern-mcp"
+      ]
+    }
+  }
+}
+```
+
+## 方式二：纯 Python 3 本地直跑（零依赖，无需 `uv`）
 
 ```json
 {
   "mcpServers": {
     "boss-intern": {
       "command": "python",
-      "args": ["/path/to/mcp-plugin/server.py"]
+      "args": ["/path/to/boss-intern-assistant/mcp-plugin/server.py"]
     }
   }
 }
 ```
 
-将同目录下的 `SKILL.md` 复制到你的客户端 `skills/` 目录即可自动触发自然语言调度，例如：
-- “帮我筛一下这 10 家公司里哪些是外包或未融资”
-- “查一下 Databricks 和 Airbnb 今天在国内有没有放新的实习岗”
+## 试试这样对你的 AI 说
+- “帮我批量筛一下这 10 家公司里哪些是外包、房产中介或未融资”
+- “三通道查一下今天在华外企放了哪些实习岗（关键词 AI 或 Data）”
+- “解析一下这篇小红书招聘帖，提取有效投递邮箱并检查有没有坑”
 - “记一下我刚在牛客投了拼多多大模型算法实习，看看我这周各渠道投了多少”
-- “根据这个字节 JD 和我的简历，直接开一场 5 轮高压模拟面”

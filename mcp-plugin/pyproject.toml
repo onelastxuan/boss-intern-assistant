@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "boss-intern-mcp"
+version = "0.2.0"
+description = "Full-edition local-first MCP server for job search in China: concurrent foreign-company ATS fetcher (Greenhouse/Lever/SmartRecruiters), outsourcing/scam company filter, recruit-email parser, resume track router, and cross-channel dedup tracker."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+keywords = ["mcp", "model-context-protocol", "job-search", "intern", "china", "greenhouse", "lever", "cursor", "claude-code"]
+dependencies = []
+
+[project.scripts]
+boss-intern-mcp = "server:main"
+
+[tool.setuptools]
+py-modules = ["server"]
