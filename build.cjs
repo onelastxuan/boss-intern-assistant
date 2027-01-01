@@ -15,6 +15,9 @@ const read=f=>fs.readFileSync(f,'utf8')
  m.version=version;m.name='BossIntern · '+name
  const boss=m.content_scripts.find(c=>c.matches[0].includes('zhipin'))
  boss.js.unshift('boss-store.js')
+ if(!boss.js.includes('overlay.js'))boss.js.push('overlay.js')
+ const nc=m.content_scripts.find(c=>c.matches.some(u=>u.includes('nowcoder')))
+ if(nc&&!nc.js.includes('overlay.js'))nc.js.push('overlay.js')
  fs.writeFileSync(dir+'manifest.json',JSON.stringify(m,null,2))
  fs.writeFileSync(dir+'edition.js','const international=true;')
  function edit(f,from,to){
