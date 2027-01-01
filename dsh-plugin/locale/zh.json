@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "BossIntern 求职工作台 MCP",
+    "description": "面向国内实习、校招与全职求职的 DeepSeek Harness 本地插件包：内置 boss-intern 技能与 PyPI 零依赖 MCP 桥接（uvx boss-intern-mcp）。暴露 7 个工具（mcp__boss_intern__*）：1) 免登录多线程并发直查 18 家在华外企（Greenhouse / Lever / SmartRecruiters）大陆岗位（约 2.8 秒，自动剔除港澳台海外）；2) 单次最多 50 家公司批量 S/A/B/C/D 排雷（拦截外包、人力驻场、房产经纪、培训、未融资及不匹配技术栈/学历）；3) 招聘帖 [at]/[dot] 变形邮箱合规提取与证据核验；4) 多方向简历路由；5) 本机 ~/.boss-intern/tracker.json 跨渠道归一化防重账本；6) 本地 .eml 草稿生成（HITL 人工确认，绝不静默发信）；7) 防编造 5 轮高压模拟面试提纲。需本机安装 uv（uvx）或 Python 3.9+。100% 本地运行，不托管账号 Cookie，无封号风险。"
+  }
+}

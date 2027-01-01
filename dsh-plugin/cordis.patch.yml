@@ -1,0 +1,31 @@
+# dsh-boss-intern-mcp: a configuration-only DeepSeek Harness bundle.
+#
+# Row 1 ships the boss-intern skill (workflows for China job search,
+# outsourcing/agency screening, foreign-company ATS fetching, and local
+# cross-channel deduplication). It is active as soon as the bundle is installed.
+#
+# Row 2 bridges the zero-dependency Python MCP server `boss-intern-mcp`
+# published on PyPI (https://pypi.org/project/boss-intern-mcp/) via `uvx`.
+# Tools appear as mcp__boss_intern__<tool> in new sessions.
+- insert:
+    - id: dsh-boss-intern-skill
+      name: '@deepseek-ai/dsh-skill-filesystem'
+      config:
+        providerName: boss-intern
+        includeDefaultRoots: true
+        bundledSkillDir: !!js process.getBuiltinModule('node:path').join(process.getBuiltinModule('node:path').dirname(process.getBuiltinModule('node:module').createRequire(baseUrl).resolve('dsh-boss-intern-mcp/package.json')), 'skills')
+    - id: dsh-boss-intern-bridge
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: boss_intern
+        transport: stdio
+        command: uvx
+        args:
+          - boss-intern-mcp
+        toolCallTimeoutMs: 60000
+        failOnStartupError: false
+        reconnect:
+          enabled: true
+          initialDelayMs: 500
+          maxDelayMs: 15000
+          maxAttempts: 5

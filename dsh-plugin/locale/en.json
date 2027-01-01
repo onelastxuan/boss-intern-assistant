@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "BossIntern MCP",
+    "description": "Local-first China job-search toolkit for DeepSeek Harness: ships the boss-intern skill plus an MCP bridge to boss-intern-mcp on PyPI (zero external Python dependencies). Exposes 7 tools (mcp__boss_intern__*): concurrent mainland-China live job fetcher across 18 Greenhouse/Lever/SmartRecruiters boards (~2.8s, excludes HK/TW/MO/overseas), batch S/A/B/C/D company filter (flags outsourcing, staffing agencies, real-estate brokers, training scams, and unfunded firms), obfuscated [at]/[dot] recruit-email parser with evidence, multi-track resume router, local cross-channel deduplication ledger (~/.boss-intern/tracker.json), safe local .eml draft generator (HITL, never auto-sends), and anti-hallucination mock interview prep. Requires uv (uvx) or Python 3.9+. 100% local-first: no browser automation, no cookie/credential hosting."
+  }
+}
