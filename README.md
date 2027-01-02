@@ -15,10 +15,10 @@
 | 你想怎么用 | 安装入口 | 使用说明 |
 | --- | --- | --- |
 | **Edge 商店版** · 日常求职，直接用浏览器登录 | [从微软安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) | [三平台搜岗与确认投递](edge/README.md) |
-| **自用版（开源进阶插件）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip) | [解压安装与功能图解](docs/personal.md) |
+| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.7.0/BossIntern-v1.7.0.zip) | [解压安装与功能图解](docs/personal.md) |
 | **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
 
-<!-- edge-source --> Edge 源码版本 **1.7.9**，商店可用版本请查 Edge 扩展管理页。
+<!-- edge-source --> Edge 源码版本 **1.7.10**，商店可用版本请查 Edge 扩展管理页。
 
 三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
 
@@ -28,7 +28,7 @@
 
 1. [打开网页](https://onelastxuan.github.io/boss-intern-assistant/)，选择实习或全职。试试 [数据分析](https://onelastxuan.github.io/boss-intern-assistant/#intern-3)、[AI 产品](https://onelastxuan.github.io/boss-intern-assistant/#intern-1) 或 [金融与量化](https://onelastxuan.github.io/boss-intern-assistant/#intern-5)。网页可免费试筛，不需要安装、注册 BossIntern 或配置 API。
 2. 要搜索真实岗位，在同一 Edge 配置文件安装商店版并登录所选招聘网站。刷新网页查看连接版本。
-3. **1.7.9** 可点「打开平台并搜岗筛选」并行打开列表。**1.7.8** 需先自行打开列表，再同步筛选。更早版本请从插件图标打开工作台。仓库源码版本不代表商店已上线。
+3. **1.7.9 及以上** 可点「打开平台并搜岗筛选」并行打开列表。**1.7.8** 需先自行打开列表，再同步筛选。更早版本请从插件图标打开工作台。仓库源码版本不代表商店已上线。
 4. 核对所选岗位、站内简历和接收方后按提示授权。BOSS 使用站内招呼，牛客和实习僧使用站内简历。回执不明时先到原站核实。
 
 <a id="advanced"></a>
