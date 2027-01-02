@@ -56,6 +56,6 @@
 
 [AI 客户端接入 MCP](docs/mcp.md) 是单独的开发者工具。普通用户无需安装。
 
-[商店版隐私说明](edge/PRIVACY.md) · [进阶版隐私说明](PRIVACY.md) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues) · 反馈 QQ 群 738292297
+[多平台版隐私政策（Edge 与 GitHub）](PRIVACY.md) · [独立精简版隐私说明](edge/PRIVACY.md) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues) · 反馈 QQ 群 738292297
 
 反馈请注明版本、浏览器和复现步骤，截图前遮住简历、账号与联系方式。

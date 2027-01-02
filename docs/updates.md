@@ -24,3 +24,9 @@
 
 可将 node sync-versions.cjs 接在自己的发布脚本末尾。仓库当前不会在发版后自动写回主分支。
 更新助手适配时，请核对 [国内助手指南](china-agents.md)、根目录项目指引与 dsh-plugin 的技能说明。保留聊天窗口可复制的简版指令。
+
+## 多平台扩展隐私政策
+
+商店和 GitHub 共用 https://github.com/onelastxuan/boss-intern-assistant/blob/main/PRIVACY.md 。独立精简版继续使用 edge/PRIVACY.md。旧版本快照保留。
+
+发布前用 node sync-privacy.cjs --write 生成版本与权限区块。核对最终 ZIP 与 kit/extension 的一致性。逐项检查自动请求、接收方、简历和凭据、存储期限、发送条件与撤回方式，更新英文正文和已核查版本。运行 node sync-versions.cjs 并检查差异。每个新克隆运行 git config --local core.hooksPath .githooks 后，提交时自动同步清单区块。云端不自动补写，此机制，不能代替正文审查或更新 Partner Center 表单。

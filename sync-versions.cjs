@@ -1,6 +1,7 @@
 // Run from main with Node and GitHub CLI. Read-only unless --write is supplied.
 const fs=require('node:fs'), {execFileSync}=require('node:child_process')
 process.chdir(__dirname)
+require('./sync-privacy.cjs')
 const repo='onelastxuan/boss-intern-assistant'
 const releases=JSON.parse(execFileSync('gh',['api','repos/'+repo+'/releases?per_page=100','--paginate','--slurp'],{encoding:'utf8',maxBuffer:32*1024*1024})).flat().filter(r=>!r.draft).map(r=>({...r,assets:r.assets.filter(a=>a.state==='uploaded').map(a=>a.name)}))
 const read=p=>fs.readFileSync(p,'utf8')

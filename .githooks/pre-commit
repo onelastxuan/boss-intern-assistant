@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+if git diff --cached --quiet -- kit/extension/manifest.json PRIVACY.md sync-privacy.cjs; then exit 0; fi
+git diff --quiet -- kit/extension/manifest.json PRIVACY.md sync-privacy.cjs || { echo 'Stage or save outstanding privacy / manifest edits first'; exit 1; }
+node sync-privacy.cjs --write
+git add -- PRIVACY.md
+node sync-privacy.cjs
