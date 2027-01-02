@@ -173,7 +173,31 @@ function boardSearch(){
  panel.innerHTML='<div class="qpLine"><label>快捷模板 · 可选<select id="qpMajor"><option value="">自定义</option></select></label><div id="qpWord"></div></div><div id="qpTags"></div><small id="qpState" role="status"></small>'
  $('fastSummary').before(panel)
  const major=$('qpMajor'),q=$('query'),k=$('keywords'),state=$('qpState')
- for(const [name] of presets)major.add(new Option(name,name))
+ const RECENT_PRESET_KEY='biRecentPresets',RECENT_QUERY_KEY='biRecentQueries'
+ const readArr=key=>{try{const a=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(a)?a:[]}catch{return []}}
+ const pushRecent=(key,val,max)=>{const v=String(val||'').trim();if(!v)return;const next=[v,...readArr(key).filter(x=>x!==v)].slice(0,max);localStorage.setItem(key,JSON.stringify(next))}
+ function renderMajorOptions(selected){
+  const recents=readArr(RECENT_PRESET_KEY)
+  const ordered=[
+   ...recents.map(n=>presets.find(p=>p[0]===n)).filter(Boolean),
+   ...presets.filter(p=>!recents.includes(p[0]))
+  ]
+  major.replaceChildren(new Option('自定义',''))
+  for(const [name] of ordered){
+   const labelTxt=recents.includes(name)?'★ 最近 · '+name:name
+   major.add(new Option(labelTxt,name))
+  }
+  major.value=selected||''
+ }
+ renderMajorOptions('')
+ const qList=document.createElement('datalist')
+ qList.id='biRecentQueries'
+ document.body.append(qList)
+ q.setAttribute('list','biRecentQueries')
+ function renderQueryHistory(){
+  qList.replaceChildren(...readArr(RECENT_QUERY_KEY).map(w=>new Option(w)))
+ }
+ renderQueryHistory()
  const label=q.closest('label')
  label.firstChild.textContent='站内搜索词 '
  const req=document.createElement('span')
@@ -239,6 +263,7 @@ function boardSearch(){
  let previous=q.value
  function save(){
   previous=q.value;describe()
+  if(q.value.trim()){pushRecent(RECENT_QUERY_KEY,q.value.trim(),10);renderQueryHistory()}
   localStorage.setItem('quickMajor',major.value)
   $('config-form').dispatchEvent(new Event('input'))
   saveConfig(readConfigFromForm()).then(()=>state.textContent='已保存到本机').catch(()=>state.textContent='保存失败，请重试')
@@ -255,7 +280,7 @@ function boardSearch(){
  major.onchange=()=>{
   undo.hidden=false
   const p=get()
-  if(p){q.value=p[1];k.value=p[2]}else{q.focus()}
+  if(p){q.value=p[1];k.value=p[2];pushRecent(RECENT_PRESET_KEY,p[0],6);renderMajorOptions(p[0])}else{q.focus()}
   save()
  }
  q.oninput=()=>{
