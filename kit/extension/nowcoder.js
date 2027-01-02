@@ -147,7 +147,8 @@ async function ncAttempt(j){
  }
  const close=()=>chrome.tabs.remove(t.id).catch(()=>{})
  let clicked=false,state='加载超时',lastDiag=null,woke=false
- for(let i=0;i<26;i++){
+ const loadDeadline=Date.now()+10000
+ for(let i=0;i<20&&Date.now()<loadDeadline;i++){
   if(ncStopRequested)return '已停止'
   const tabInfo=await chrome.tabs.get(t.id).catch(()=>null)
   if(!tabInfo)return '页面已关闭'
@@ -155,12 +156,15 @@ async function ncAttempt(j){
    const r=await inspect(false).catch(()=>({state:'脚本等待中',diag:null}))
    state=r.state;lastDiag=r.diag
    if(!['未识别唯一申请按钮','请核对职位和公司','脚本等待中'].includes(state))break
-   if(i>=8&&!woke){woke=true;await chrome.tabs.update(t.id,{active:true}).catch(()=>{})}
+   if(i>=6&&!woke){woke=true;await chrome.tabs.update(t.id,{active:true}).catch(()=>{})}
   }
   await wait()
  }
  ncLog('precheck_done',{id:j.id,state,diag:lastDiag})
  if(state?.startsWith('跳过')){await close();return state}
+ if(Date.now()>=loadDeadline&&state!=='可申请'&&state!=='已确认'&&!/登录|验证|限流|频繁|上限/.test(String(state||''))){
+  await close();return '跳过：单岗超10秒，已自动换下一岗'
+ }
  if(state==='可申请'){
   if(ncStopRequested||!ncPicked.has(j.id)||!ncList().some(x=>x.id===j.id))return '勾选变化或已停止'
   const reserved=await navigator.locks.request('cross-submit',async()=>{
@@ -179,11 +183,12 @@ async function ncAttempt(j){
   if(state==='已点击'){
    clicked=true
    let dialogConfirmed=false,prevState=''
-   for(let i=0;i<24;i++){
+   const receiptDeadline=Date.now()+10000
+   for(let i=0;i<20&&Date.now()<receiptDeadline;i++){
     await wait()
     const r=await inspect(false,!dialogConfirmed).catch(()=>({state:'回执等待中',diag:null}))
     state=r.state;lastDiag=r.diag
-    if(state!==prevState||state==='已确认弹窗'||i===0||i===23){
+    if(state!==prevState||state==='已确认弹窗'||i===0){
      ncLog('poll',{id:j.id,step:i+1,dialogConfirmed,state,diag:lastDiag})
      prevState=state
     }

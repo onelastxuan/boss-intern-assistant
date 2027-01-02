@@ -155,11 +155,12 @@ function sxSubmit(job,check,approved=null,token=""){
    const tab=await chrome.tabs.create({url:j.url,active:false})
    const run=async check=>(await bounded(chrome.scripting.executeScript({target:{tabId:tab.id},func:sxSubmit,args:[j,check,session.approved,session.token],injectImmediately:true}),check===false?'提交结果不明，请核实':'读取岗位详情'))[0]?.result
    let result='加载超时',woke=false
-   for(let i=0;i<24;i++){
+   const loadDeadline=Date.now()+10000
+   for(let i=0;i<20&&Date.now()<loadDeadline;i++){
     await sleep(500)
     if(stop||globalThis.jobMode!=='intern')return '已停止'
     if((await chrome.tabs.get(tab.id)).status!=='complete'){
-     if(i>=8&&!woke){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
+     if(i>=6&&!woke){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
      continue
     }
     result=await run('preview')
@@ -177,7 +178,8 @@ function sxSubmit(job,check,approved=null,token=""){
     if(stop||globalThis.jobMode!=='intern'){await chrome.storage.local.remove(key);return '已停止'}
     result=await run(false)
     if(result==='已点击'){
-     for(let k=0;k<25;k++){
+     const receiptDeadline=Date.now()+10000
+     for(let k=0;k<20&&Date.now()<receiptDeadline;k++){
       await sleep(600)
       if(stop||globalThis.jobMode!=='intern'){result='已停止，请核实当前岗位';break}
       result=await run(true)
@@ -202,7 +204,7 @@ function sxSubmit(job,check,approved=null,token=""){
    if(['投递成功','已投递'].includes(result)){
     await chrome.storage.local.set({[key]:'已投递'});await mark(j,true)
    }
-   if(['投递成功','已投递','已下线','详情关键词不符'].includes(result)){
+   if(['投递成功','已投递','已下线','详情关键词不符','加载超时'].includes(result)){
     if((await chrome.tabs.get(tab.id).catch(()=>null))?.url===j.url)await chrome.tabs.remove(tab.id).catch(()=>{})
    }else if(/登录|验证|限流|额度/.test(result))await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})
    return result==='等待回执'||!result?'待核实':result

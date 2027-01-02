@@ -335,7 +335,7 @@
       if(attempts.includes(id)||isCardAlreadyChatted(card)){skip('已尝试或已沟通');return}
       log('核对 '+id);
       if(!card.closest('.active'))card.click();
-      if(!await waitFor(()=>checkDetail(card,info),{timeout:15000})){if(state.stopRequested)return '已手动停止';skip('详情15秒超时或公司职位未匹配');if(++faults>=5){state.errorCount++;return '连续5次详情或按钮异常，已停止'}return}
+      if(!await waitFor(()=>checkDetail(card,info),{timeout:10000})){if(state.stopRequested)return '已手动停止';skip('详情10秒超时，已自动换下一岗');if(++faults>=5){state.errorCount++;return '连续5次详情或按钮异常，已停止'}return}
       const rejection=detailReason(card,info,config,record);
       if(rejection){faults=0;skip(rejection);return}
       const label=recruiter(card,info.company);

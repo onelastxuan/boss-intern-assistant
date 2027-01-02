@@ -180,13 +180,13 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   let tab=null
   try{
    tab=await chrome.tabs.create({url:'https://www.zhipin.com/web/geek/chat',active:false})
-   const deadline=Date.now()+18000
+   const deadline=Date.now()+10000
    let woke=false
    while(Date.now()<deadline){
     const info=await chrome.tabs.get(tab.id).catch(()=>null)
     if(!info)return {ok:false,reason:'聊天页已关闭'}
     if(info.status==='complete')break
-    if(!woke&&Date.now()>deadline-14000){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
+    if(!woke&&Date.now()>deadline-6500){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
     await new Promise(r=>setTimeout(r,350))
    }
    await new Promise(r=>setTimeout(r,1400))
