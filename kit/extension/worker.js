@@ -318,6 +318,32 @@ async function runBossChatImageOnTab(tabId,payload){
  return result||{ok:false,reason:'发图脚本无返回'}
 }
 
+function pickResumeProfile(cfg,title){
+ const t=String(title||'').toLowerCase()
+ if(Array.isArray(cfg?.profiles)){
+  for(const p of cfg.profiles){
+   if(!p?.dataUrl)continue
+   const kws=String(p.keywords||'').split(/[,，、|;；\s]+/).map(x=>x.trim().toLowerCase()).filter(Boolean)
+   if(kws.length&&kws.some(k=>t.includes(k))){
+    return {
+     name:String(p.name||'resume.jpg'),
+     type:String(p.type||'image/jpeg'),
+     dataUrl:String(p.dataUrl),
+     greeting:String(p.greeting||cfg.greeting||''),
+     matchedLabel:String(p.label||p.name||'')
+    }
+   }
+  }
+ }
+ return {
+  name:String(cfg?.name||'resume.png'),
+  type:String(cfg?.type||'image/png'),
+  dataUrl:String(cfg?.dataUrl||''),
+  greeting:String(cfg?.greeting||''),
+  matchedLabel:'默认'
+ }
+}
+
 chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
  if(changeInfo.status!=='complete'||!tab?.url?.startsWith('https://www.zhipin.com/web/geek/chat'))return
  chrome.storage.session.get('biBossChatRelayLatest').then(async d=>{
@@ -325,10 +351,12 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
   if(!relay||Date.now()-relay.time>25000)return
   await chrome.storage.session.remove('biBossChatRelayLatest')
   const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
-  if(!cfg?.enabled||!cfg?.dataUrl)return
+  if(!cfg?.enabled||(!cfg?.dataUrl&&!cfg?.profiles?.length))return
   if(cfg.highOnly!==false&&Number(relay.score||0)<80)return
+  const chosen=pickResumeProfile(cfg,relay.title)
+  if(!chosen.dataUrl)return
   await navigator.locks.request('bi-boss-img-send',async()=>{
-   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),greeting:String(cfg.greeting||''),selectFriend:false})
+   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,selectFriend:false})
    if(relay.sourceTabId&&tabId!==relay.sourceTabId)await chrome.tabs.remove(tabId).catch(()=>{})
   }).catch(()=>{})
  }).catch(()=>{})
@@ -338,8 +366,10 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m?.type!=='BI_BOSS_SEND_IMAGE'||s.id!==chrome.runtime.id||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
  navigator.locks.request('bi-boss-img-send',async()=>{
   const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
-  if(!cfg?.enabled||!cfg?.dataUrl)return {ok:false,skipped:true}
+  if(!cfg?.enabled||(!cfg?.dataUrl&&!cfg?.profiles?.length))return {ok:false,skipped:true}
   if(cfg.highOnly!==false&&Number(m.score||0)<80)return {ok:false,skipped:true}
+  const chosen=pickResumeProfile(cfg,m.title)
+  if(!chosen.dataUrl)return {ok:false,skipped:true}
   let tab=null
   try{
    tab=await chrome.tabs.create({url:'https://www.zhipin.com/web/geek/chat',active:false})
@@ -353,7 +383,8 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
     await new Promise(r=>setTimeout(r,350))
    }
    await new Promise(r=>setTimeout(r,1200))
-   return await runBossChatImageOnTab(tab.id,{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),greeting:String(cfg.greeting||''),selectFriend:true})
+   const r=await runBossChatImageOnTab(tab.id,{company:String(m.company||''),title:String(m.title||''),name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,selectFriend:true})
+   return {...r,matchedLabel:chosen.matchedLabel}
   }catch(e){
    return {ok:false,reason:e?.message||'发图异常'}
   }finally{

@@ -41,11 +41,12 @@
     elEnable.checked = !!state.enabled;
     elHighOnly.checked = state.highOnly !== false;
     if (document.activeElement !== elGreeting) elGreeting.value = state.greeting || DEFAULT_BRIEF;
-    const hasImg = !!state.dataUrl;
+    const hasImg = !!state.dataUrl || (Array.isArray(state.profiles) && state.profiles.length > 0);
+    const pCount = Array.isArray(state.profiles) ? state.profiles.length : 0;
     elClear.hidden = !hasImg;
-    elPick.textContent = hasImg ? '更换图片简历' : '选择图片简历 (PNG/JPG)';
+    elPick.textContent = hasImg ? '更换默认图片简历' : '选择图片简历 (PNG/JPG)';
     if (state.enabled && hasImg) {
-      elBadge.textContent = state.highOnly !== false ? '已开启 · ≥80分' : '已开启 · 全部';
+      elBadge.textContent = (pCount ? pCount + '套按岗匹配' : '已开启') + (state.highOnly !== false ? ' · ≥80分' : ' · 全部');
       elBadge.style.background = '#d6f5e8';
       elBadge.style.color = '#0b7a53';
     } else if (state.enabled && !hasImg) {
@@ -58,9 +59,15 @@
       elBadge.style.color = '#35567c';
     }
     if (hasImg) {
-      const kb = Math.max(1, Math.round((state.size || state.dataUrl.length * 0.75) / 1024));
-      elStatus.textContent =
-        '当前简历图：' + (state.name || '图片简历') + '（约 ' + kb + ' KB · 仅存本机）。请提前在 BOSS 设置中关闭默认打招呼语，插件将带简短文字与图片一起发送。';
+      const kb = Math.max(1, Math.round((state.size || (state.dataUrl || '').length * 0.75) / 1024));
+      if (pCount) {
+        const names = state.profiles.map((p) => p.label).filter(Boolean).join(' / ');
+        elStatus.textContent =
+          '已启用 ' + pCount + ' 套按岗位自动匹配简历图（' + names + '），未命中时默认发：' + (state.name || '默认简历') + '。请提前关闭 BOSS 默认打招呼语。';
+      } else {
+        elStatus.textContent =
+          '当前简历图：' + (state.name || '图片简历') + '（约 ' + kb + ' KB · 仅存本机）。请提前在 BOSS 设置中关闭默认打招呼语，插件将带简短文字与图片一起发送。';
+      }
     } else {
       elStatus.textContent =
         '请提前在 BOSS 设置中关闭默认打招呼语；开启后立即沟通将带简短招呼语并发送图片简历（建议隐藏手机号/微信/二维码）。';
