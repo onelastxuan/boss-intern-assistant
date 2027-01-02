@@ -1,4 +1,13 @@
-importScripts('src/background/background.js')
+importScripts('src/background/background.js','src/shared/config-sync.js')
+try{
+ chrome.alarms?.create('biRemoteConfigSync',{periodInMinutes:720})
+ chrome.alarms?.onAlarm.addListener(a=>{
+  if(a?.name!=='biRemoteConfigSync')return
+  chrome.storage.local.get('biRemoteConfigUrl').then(d=>{
+   if(d?.biRemoteConfigUrl)RemoteConfigSync.syncRemoteConfig(d.biRemoteConfigUrl).catch(()=>{})
+  }).catch(()=>{})
+ })
+}catch{}
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m.type!=='BOSS_LOCAL'||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
  if(m.op==='bossRecord'){
@@ -8,8 +17,8 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   navigator.locks.request('cross-submit',async()=>{
    const x={company,title,city,site:'BOSS',jd,url,time:Date.now()}
    if(m.step==='reserve'){
-    const rows=Tracker.records(await Tracker.load())
-    if(Tracker.duplicate(Tracker.index(rows),x))return reply({ok:true,value:false})
+    const loaded=await Tracker.load()
+    if(loaded[key]||Tracker.duplicate(Tracker.index(Tracker.records(loaded)),x))return reply({ok:true,value:false})
     await chrome.storage.local.set({[key]:{...x,state:'沟通待核实'}})
    }else if(m.step==='confirmed')await chrome.storage.local.set({[key]:{...x,state:'已确认沟通'}})
    else if(m.step==='cancel')await chrome.storage.local.remove(key)
@@ -173,7 +182,7 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
 
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m?.type==='BI_BOSS_PREPARE_CHAT'&&s.id===chrome.runtime.id&&s.tab?.id){
-  chrome.storage.session.set({biBossChatRelayLatest:{sourceTabId:s.tab.id,company:String(m.company||''),title:String(m.title||''),score:Number(m.score||0),returnUrl:String(m.returnUrl||''),time:Date.now()}}).then(()=>reply({ok:true}),()=>reply({ok:false}))
+  chrome.storage.session.set({biBossChatRelayLatest:{sourceTabId:s.tab.id,company:String(m.company||''),title:String(m.title||''),score:Number(m.score||0),returnUrl:String(m.returnUrl||''),snap:m.snap||null,config:m.config||null,remaining:Number(m.remaining||0),cityToken:m.cityToken||'',cityUrl:m.cityUrl||'',time:Date.now()}}).then(()=>reply({ok:true}),()=>reply({ok:false}))
   return true
  }
  if(m?.type==='BI_BOSS_CHECK_RELAY'&&s.id===chrome.runtime.id){
@@ -182,6 +191,91 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
    const hit=!!(r&&r.time>=Number(m.since||0)&&r.company===String(m.company||'')&&r.title===String(m.title||''))
    reply({done:hit,ok:!!r?.ok})
   },()=>reply({done:false}))
+  return true
+ }
+ if(m?.type==='BI_BOSS_CLAIM_RESUME'&&s.id===chrome.runtime.id&&s.tab?.id){
+  const rkey='biBossResume:'+s.tab.id
+  chrome.storage.session.get(rkey).then(async d=>{
+   const job=d[rkey]
+   await chrome.storage.session.remove(rkey).catch(()=>{})
+   if(!job||Date.now()-job.time>90000)return reply(null)
+   reply(job)
+  },()=>reply(null))
+  return true
+ }
+ if(m?.type==='BI_BOSS_CLEAR_RESUME'&&s.id===chrome.runtime.id){
+  const keys=['biBossChatRelayLatest']
+  if(s.tab?.id)keys.push('biBossResume:'+s.tab.id)
+  chrome.storage.session.remove(keys).then(()=>reply({ok:true}),()=>reply({ok:false}))
+  return true
+ }
+ if(m?.type==='BI_SYNC_REMOTE_CONFIG'&&s.id===chrome.runtime.id){
+  ;(async()=>{
+   const url=m.url||(await chrome.storage.local.get('biRemoteConfigUrl').catch(()=>({})))?.biRemoteConfigUrl||''
+   return await RemoteConfigSync.syncRemoteConfig(url)
+  })().then(reply,e=>reply({ok:false,rolledBack:true,reason:String(e?.message||e)}))
+  return true
+ }
+ if(m?.type==='BI_GET_REMOTE_CONFIG'&&s.id===chrome.runtime.id){
+  RemoteConfigSync.loadConfig().then(reply,()=>reply({source:'none',config:null}))
+  return true
+ }
+ if(m?.type==='BI_AI_JUDGE_JOB'&&s.id===chrome.runtime.id){
+  ;(async()=>{
+   const [loc,sess]=await Promise.all([
+    chrome.storage.local.get('biAiJudge').catch(()=>({})),
+    chrome.storage.session.get(['modelAuth','ncAutoModel']).catch(()=>({}))
+   ])
+   const custom=loc.biAiJudge&&loc.biAiJudge.enabled!==false?loc.biAiJudge:null
+   const root=String(custom?.apiRoot||sess.ncAutoModel?.[0]||'').replace(/\/+$/,'')
+   const model=String(custom?.model||sess.ncAutoModel?.[1]||'')
+   const key=String(custom?.apiKey||sess.modelAuth?.[root]||'')
+   const resumeList=Array.isArray(m.resumeTerms)?m.resumeTerms.slice(0,25).join('、'):String(m.resumeTerms||'').slice(0,180)
+   const prompt='你是严格的通用实习人岗匹配 L3 语义裁判。请结合求职者的目标方向与简历技能，综合判断该岗位是否值得投递：\n1) 识别并捞出「隐性好岗」（标题一般但实际职责核心、成长性高、与简历契合）；\n2) 严厉识别并踢掉「挂羊头卖狗肉」（标题写得高端但 JD 实质为纯打杂、套壳电销、拉人头、免费劳动力、外包驻场、纯人工标注）；\n3) 支持全行业正常实习方向（技术/AI/数据/产品/运营/市场/财务/金融/设计/法务/硬件/供应链等），不因非技术岗误杀。\n严格只输出JSON：{"pass":true或false,"score":0到100整数,"tag":"隐性好岗或挂羊头卖狗肉或精准匹配或低匹配","reason":"12字内原因"}。\n目标方向/搜索词：'+String(m.query||'').slice(0,60)+'\n求职者简历技能：'+(resumeList||'未提供（按目标方向判断）')+'\n岗位：'+String(m.title||'').slice(0,80)+'\n公司：'+String(m.company||'').slice(0,60)+'\nJD摘要：'+String(m.jd||'').slice(0,550)
+   if(!root||!model||(!key&&!/^http:\/\/(?:127\.0\.0\.1|localhost)/i.test(root))){
+    // 零成本兜底：尝试调用 Chrome 内置端侧 AI（Gemini Nano Prompt API），不可用则 0ms 静默跳过
+    try{
+     const lmApi=globalThis.LanguageModel||globalThis.ai?.languageModel
+     if(lmApi&&typeof lmApi.create==='function'){
+      const avail=typeof lmApi.availability==='function'?await lmApi.availability().catch(()=>'no'):'readily'
+      if(avail&&avail!=='no'&&avail!=='unavailable'){
+       const session=await Promise.race([lmApi.create({temperature:0,topK:1}),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),2500))])
+       try{
+        const rawText=await Promise.race([session.prompt(prompt),new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),3500))])
+        const parsed=JSON.parse(String(rawText||'').replace(/^```(?:json)?\s*|\s*```$/gi,'').trim())
+        if(typeof parsed?.pass==='boolean'){
+         const score=Number.isFinite(Number(parsed.score))?Math.max(0,Math.min(100,Math.round(Number(parsed.score)))):(parsed.pass?76:35)
+         return {skipped:false,source:'chrome-ai',pass:parsed.pass,score,tag:String(parsed.tag||'').slice(0,16),reason:String(parsed.reason||'').slice(0,30)}
+        }
+       }finally{session?.destroy?.()}
+      }
+     }
+    }catch{}
+    return {skipped:true}
+   }
+   const ctrl=new AbortController()
+   const timer=setTimeout(()=>ctrl.abort(),6000)
+   try{
+    const url=/\/chat\/completions$/i.test(root)?root:root+'/chat/completions'
+    const headers={'Content-Type':'application/json'}
+    if(key)headers.Authorization='Bearer '+key
+    const res=await fetch(url,{
+     method:'POST',
+     headers,
+     signal:ctrl.signal,
+     body:JSON.stringify({model,temperature:0,max_tokens:180,messages:[{role:'user',content:prompt}]})
+    })
+    if(!res.ok)return {skipped:true,reason:'HTTP '+res.status}
+    const data=await res.json()
+    const raw=String(data?.choices?.[0]?.message?.content||'').replace(/^```(?:json)?\s*|\s*```$/gi,'').trim()
+    const parsed=JSON.parse(raw)
+    if(typeof parsed?.pass!=='boolean')return {skipped:true}
+    const score=Number.isFinite(Number(parsed.score))?Math.max(0,Math.min(100,Math.round(Number(parsed.score)))):(parsed.pass?76:35)
+    return {skipped:false,pass:parsed.pass,score,tag:String(parsed.tag||'').slice(0,16),reason:String(parsed.reason||'').slice(0,30)}
+   }catch{
+    return {skipped:true}
+   }finally{clearTimeout(timer)}
+  })().then(reply,()=>reply({skipped:true}))
   return true
  }
 })
@@ -228,21 +322,20 @@ async function runBossChatImageOnTab(tabId,payload){
     const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
     const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
     if(editor&&sendBtn){
-     const shortTitle=String(p.title||'').replace(/[（(【\[][^）)】\]]*[）)】\]]/g,'').trim().slice(0,14)
+     const shortTitle=String(p.title||'').replace(/[（(【\[][^）)】\]]*[）)】\]]/g,'').trim().slice(0,10)
      const shortCo=String(p.company||'').trim().slice(0,12)
-     const raw=(p.greeting||'对贵司该岗位很感兴趣').trim()
+     const raw=(p.tailoredGreeting||p.greeting||'').trim()
      let finalMsg=''
-     if(/\{岗位\}|\{公司\}/.test(raw)){
-      finalMsg=raw.replace(/\{岗位\}/g,shortTitle||'该岗位').replace(/\{公司\}/g,shortCo||'贵司')
+     if(p.tailoredGreeting){
+      finalMsg=raw
+     }else if(/\{岗位\}|\{公司\}/.test(raw)){
+      finalMsg=raw.replace(/\{岗位\}/g,shortTitle||'这个方向').replace(/\{公司\}/g,shortCo||'贵司')
      }else{
-      const core=raw.replace(/^(?:(?:HR|老师)?您好[！!，,。.\s]*|打扰了[！!，,\s]*)/i,'').replace(/[，,。.\s]*(?:附上(?:我的)?单页简历请您查阅|请您查阅|可发简历吗)[！!。.~～\s]*$/,'').trim()||raw
-      const jobRef=shortTitle?('「'+shortTitle+'」'):'该岗位'
+      const core=raw.replace(/^(?:(?:HR|老师)?您好[！!，,。.\s]*|打扰了[！!，,\s]*)/i,'').replace(/[，,。.\s]*(?:附上(?:我的)?(?:单页)?简历(?:图)?(?:供您参考|请您查阅)?|请您查阅|可发简历吗)[！!。.~～\s]*$/,'').trim()||raw
       const variants=[
-       '您好，看到贵司在招'+jobRef+'，'+core+'，附上单页简历请您查阅！',
-       '打扰了！对贵司'+jobRef+'方向很感兴趣，'+core+'，先发您一份单页简历方便过目~',
-       'HR您好，关注到贵司的'+jobRef+'机会，'+core+'，简历图发在下方请您看看。',
-       '您好！'+core+'，和贵司'+jobRef+'挺契合的，附上简历图供您参考！',
-       '老师您好，想应聘贵司'+jobRef+'，'+core+'，单页简历已附在下面，期待交流~'
+       core+'，方便的话可直接发您PDF简历，期待沟通。',
+       core+'，很感兴趣这个方向，方便时发您一份完整PDF简历看看？',
+       core+'，随时可沟通，需要的话我马上发您PDF附件简历。'
       ]
       finalMsg=variants[Math.floor(Math.random()*variants.length)]
      }
@@ -326,6 +419,51 @@ async function runBossChatImageOnTab(tabId,payload){
  return result||{ok:false,reason:'发图脚本无返回'}
 }
 
+async function tailorBossGreeting({company,title,jd,baseGreeting,evidenceList,identityLine}){
+ try{
+  const [loc,sess]=await Promise.all([
+   chrome.storage.local.get('biAiJudge').catch(()=>({})),
+   chrome.storage.session.get(['modelAuth','ncAutoModel']).catch(()=>({}))
+  ])
+  const custom=loc.biAiJudge&&loc.biAiJudge.enabled!==false?loc.biAiJudge:null
+  const root=String(custom?.apiRoot||sess.ncAutoModel?.[0]||'').replace(/\/+$/,'')
+  const model=String(custom?.model||sess.ncAutoModel?.[1]||'')
+  const key=String(custom?.apiKey||sess.modelAuth?.[root]||'')
+  if(!root||!model||(!key&&!/^http:\/\/(?:127\.0\.0\.1|localhost)/i.test(root)))return ''
+  const ev=Array.isArray(evidenceList)&&evidenceList.length?evidenceList.map((e,i)=>(i+1)+'. '+e).join('\n'):baseGreeting
+  const prompt=[
+   '你是BOSS直聘实习生真人打招呼改写器。根据目标岗位JD，从下方【真实经历白名单】里挑1-2条最对口的硬证据，写一条发给HR的口语打招呼。',
+   '硬红线（违反任意一条直接作废）：',
+   '1. 黄金前18字必须直接亮出学历/核心硬证据或实习背书（例如“某高校大三，有相关实习或核心项目经历…”），绝不写“您好，看到贵司在招…”这种废话开头；',
+   '2. 严禁编造白名单以外的任何经历、技能、公司或数字；',
+   '3. 禁止出现书名号/引号照抄JD长标题（如「xxx实习生」），禁止“懂技术懂业务”“挺契合的”“深耕”“赋能”“附上简历图”等模板味/空话；',
+   '4. 必须自然带上“可全勤3-6个月、随时到岗”以及引导看PDF简历的简短结尾；',
+   '5. 纯文本一段话，总字数严格控制在55-95字，大白话、真诚简洁，不要输出任何解释或引号。',
+   '求职者基础身份：'+(identityLine||'本科大三在读，可全勤3-6个月随时到岗'),
+   '【真实经历白名单】：\n'+ev,
+   '目标公司：'+String(company||'').slice(0,40)+' | 目标岗位：'+String(title||'').slice(0,50),
+   'JD摘要：'+String(jd||'').slice(0,420)
+  ].join('\n')
+  const ctrl=new AbortController()
+  const timer=setTimeout(()=>ctrl.abort(),2500)
+  try{
+   const url=/\/chat\/completions$/i.test(root)?root:root+'/chat/completions'
+   const headers={'Content-Type':'application/json'}
+   if(key)headers.Authorization='Bearer '+key
+   const res=await fetch(url,{
+    method:'POST',headers,signal:ctrl.signal,
+    body:JSON.stringify({model,temperature:0.3,max_tokens:150,messages:[{role:'user',content:prompt}]})
+   })
+   if(!res.ok)return ''
+   const d=await res.json()
+   const out=String(d?.choices?.[0]?.message?.content||'').replace(/^["'「『\s]+|["'」』\s]+$/g,'').replace(/\s+/g,' ').trim()
+   if(out.length<35||out.length>120)return ''
+   if(/「|」|懂技术懂业务|挺契合|附上简历图|贵司深耕|怀着无比/.test(out))return ''
+   return out
+  }finally{clearTimeout(timer)}
+ }catch{return ''}
+}
+
 function pickResumeProfile(cfg,title){
  const t=String(title||'').toLowerCase()
  if(Array.isArray(cfg?.profiles)){
@@ -356,19 +494,42 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
  if(changeInfo.status!=='complete'||!tab?.url?.startsWith('https://www.zhipin.com/web/geek/chat'))return
  chrome.storage.session.get('biBossChatRelayLatest').then(async d=>{
   const relay=d.biBossChatRelayLatest
-  if(!relay||Date.now()-relay.time>25000)return
+  if(!relay||Date.now()-relay.time>30000)return
   await chrome.storage.session.remove('biBossChatRelayLatest')
   const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
-  if(!cfg?.enabled||(!cfg?.dataUrl&&!cfg?.profiles?.length))return
-  if(cfg.highOnly!==false&&Number(relay.score||0)<80)return
-  const chosen=pickResumeProfile(cfg,relay.title)
-  if(!chosen.dataUrl)return
+  const sameTab=!!(relay.sourceTabId&&tabId===relay.sourceTabId)
+  const allowImg=!!(cfg?.enabled&&(cfg?.dataUrl||cfg?.profiles?.length)&&(cfg.highOnly===false||Number(relay.score||0)>=80))
+  const chosen=allowImg?pickResumeProfile(cfg,relay.title):{name:'',type:'',dataUrl:'',greeting:String(cfg?.greeting||''),matchedLabel:'仅文字'}
+  if(!sameTab&&!chosen.dataUrl)return
+  const tailoredGreeting=await tailorBossGreeting({
+   company:relay.company,title:relay.title,jd:relay.snap?.jd||'',
+   baseGreeting:chosen.greeting,evidenceList:cfg?.evidenceList,identityLine:cfg?.identityLine
+  })
   await navigator.locks.request('bi-boss-img-send',async()=>{
-   const r=await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,selectFriend:false})
+   const r=await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,tailoredGreeting,selectFriend:false})
    await chrome.storage.session.set({biBossChatRelayDone:{company:relay.company,title:relay.title,ok:!!r?.ok,time:Date.now()}}).catch(()=>{})
-   if(relay.sourceTabId&&tabId!==relay.sourceTabId){
+   if(!sameTab){
     await chrome.tabs.remove(tabId).catch(()=>{})
-    await chrome.tabs.update(relay.sourceTabId,{active:true}).catch(()=>{})
+    if(relay.sourceTabId)await chrome.tabs.update(relay.sourceTabId,{active:true}).catch(()=>{})
+    return
+   }
+   // 同标签页从职位列表跳转进了 /web/geek/chat：补记账 + 自动跳回职位列表页续投下一岗
+   if(r?.ok&&relay.snap?.company&&relay.snap?.title){
+    const lkey='log:boss:'+relay.snap.company+'|'+relay.snap.title
+    const today=new Date(Date.now()+28800000).toISOString().slice(0,10)
+    const cur=await chrome.storage.local.get('ba_daily').catch(()=>({}))
+    const daily=cur.ba_daily&&cur.ba_daily.date===today?cur.ba_daily:{date:today,attempts:0,confirmed:0}
+    daily.confirmed=(Number(daily.confirmed)||0)+1
+    await chrome.storage.local.set({[lkey]:{...relay.snap,site:'BOSS',time:Date.now(),state:'已确认沟通'},ba_daily:daily}).catch(()=>{})
+   }
+   if(relay.returnUrl&&relay.returnUrl.startsWith('https://www.zhipin.com/web/geek/job')&&relay.config&&Number(relay.remaining||0)>0){
+    const nextCfg={...relay.config,maxApplications:Number(relay.remaining)}
+    await chrome.storage.session.set({['biBossResume:'+tabId]:{url:relay.returnUrl,config:nextCfg,cityToken:relay.cityToken||'',cityUrl:relay.cityUrl||'',time:Date.now()}}).catch(()=>{})
+    await new Promise(res=>setTimeout(res,1200+Math.floor(Math.random()*1200)))
+    await chrome.tabs.update(tabId,{url:relay.returnUrl}).catch(()=>{})
+   }else if(relay.returnUrl&&relay.returnUrl.startsWith('https://www.zhipin.com/web/geek/job')){
+    await new Promise(res=>setTimeout(res,1000))
+    await chrome.tabs.update(tabId,{url:relay.returnUrl}).catch(()=>{})
    }
   }).catch(()=>{})
  }).catch(()=>{})

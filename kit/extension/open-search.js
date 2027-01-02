@@ -19,22 +19,22 @@ function boardSearch(){
  const presets=[
  [
   "🔥 AI Agent / 大模型应用开发",
-  "Agent",
+  "大模型",
   "Agent,智能体,AI Agent,大模型应用,LLM,RAG,AI应用,AI开发,AI工程,Prompt,多智能体,工作流,Workflow,MCP,LangGraph,LangChain,大模型开发,大模型工程,AIGC,生成式AI,AI后端,智能应用,AI平台"
  ],
  [
   "🔥 FDE / 前线部署 & AI 解决方案",
-  "前线部署",
+  "解决方案",
   "前线部署,FDE,Forward Deployed,解决方案,AI解决方案,售前解决方案,大模型解决方案,技术解决方案,行业解决方案,AI交付,大模型交付,客户成功技术,技术顾问,架构师,AI架构,应用架构,部署工程师,现场应用,FAE,Solution Architect,Solutions Engineer"
  ],
  [
   "🔥 AI Eval / 大模型评测与数据",
-  "大模型评测",
+  "评测",
   "大模型评测,模型评测,模型评估,AI评测,算法评测,评测工程师,评估工程师,AI Eval,Evaluation,Benchmark,数据合成,数据构建,对齐,RLHF,SFT,后训练,Prompt工程,模型质量,AI测试,大模型测试,安全评测,红队测试"
  ],
  [
   "🔥 Data Agent / 数据智能开发",
-  "Data Agent",
+  "数据分析",
   "Data Agent,数据智能,数据开发,数仓,数据仓库,数据工程,数据平台,BI开发,Text2SQL,NL2SQL,ChatBI,智能分析,数据分析,商业智能,数据治理,指标平台,ETL,大数据开发,Data Engineer,Analytics Engineer"
  ],
  [
@@ -68,9 +68,14 @@ function boardSearch(){
   "商业化,内容运营,社区运营,电商运营,商家运营,活动运营,用户运营,增长运营,达人运营,KOL运营,小红书运营,直播运营,品类运营,垂类运营,Operations"
  ],
  [
+  "🔥 新媒体 / 小红书与抖音运营",
+  "新媒体",
+  "新媒体,新媒体运营,小红书运营,抖音运营,短视频运营,内容运营,社媒运营,自媒体,达人运营,KOL运营,账号运营,爆文,选题策划,内容策划,社群运营,私域运营,Social Media"
+ ],
+ [
   "🔥 跨境电商 / 出海本地化运营",
   "跨境电商",
-  "跨境电商,出海,海外运营,亚马逊运营,TikTok运营,独立站,Shopify,全球购,海外社媒,海外营销,本地化,跨境运营,外贸,Global Operations,Cross-border"
+  "跨境电商,出海,海外运营,亚马逊,亚马逊运营,TikTok,TikTok运营,独立站,Shopify,全球购,海外社媒,海外营销,本地化,跨境运营,外贸,Global Operations,Cross-border"
  ],
  [
   "🔥 供应链 / 采购与履约管理",
@@ -84,7 +89,7 @@ function boardSearch(){
  ],
  [
   "🔥 用户研究 / 消费者洞察 (UXR)",
-  "用户研究",
+  "市场",
   "用户研究,用研,消费者洞察,市场调研,定性研究,定量研究,体验研究,问卷分析,深访,UX研究,UXR,User Research,Consumer Insights,Market Research"
  ],
  [
@@ -280,7 +285,7 @@ function boardSearch(){
  major.onchange=()=>{
   undo.hidden=false
   const p=get()
-  if(p){q.value=p[1];k.value=p[2];pushRecent(RECENT_PRESET_KEY,p[0],6);renderMajorOptions(p[0])}else{q.focus()}
+  if(p){q.value=p[1];k.value=p[2];const blocked=conflicts();if(blocked.length)ex.value=split(ex.value).filter(x=>!blocked.includes(x)).join(', ');pushRecent(RECENT_PRESET_KEY,p[0],6);renderMajorOptions(p[0])}else{q.focus()}
   save()
  }
  q.oninput=()=>{

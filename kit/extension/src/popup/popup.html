@@ -121,7 +121,7 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
       <details id="webOptions"><summary>BOSS 网页筛选与额度提醒</summary><label>BOSS 网页筛选<select id="bossWebChoice" style="width:100%"></select></label>
       <small id="bossWebInfo"></small>
       <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="autoQuota" style="width:auto">自动关闭剩余沟通次数提醒（仍需发送回执）</label></details>
-      <aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，可选择单页图片简历自动附发。</aside><script defer src="/boss-img.js"></script><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
+      <aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，可选择单页图片简历自动附发。</aside><script defer src="/boss-img.js"></script><script defer src="/ai-judge-ui.js"></script><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
 <div class="actions" id="launchDock"><button type="button" class="primary" id="cityRun">⚡ 开始 BOSS 自动投递</button><button type="button" id="cityPause" hidden>暂停 BOSS</button><button type="button" id="cityStop" class="danger" hidden>停止整批</button></div>
       <div class="actions"><button type="button" id="resumeCurrentPage" class="secondary-exp">▶ 在当前页面继续投递</button><button type="button" id="foreignQuickRun" class="secondary-exp">🌐 外企一键投递（实验性）</button></div>
       <div id="cityStatus" role="status" style="white-space:pre-line"></div>
@@ -265,8 +265,11 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
     </section>
   </main>
 
+  <script src="../shared/ranker-model.js"></script>
+  <script src="../shared/ranker.js"></script>
+  <script src="../shared/config-sync.js"></script>
   <script src="../shared/intern.js"></script>
-  <script src="cities.js"></script><script src="city-cards.js"></script><script src="/local-boss.js"></script><script src="popup.js"></script><script src="city-run.js"></script>
+  <script src="cities.js"></script><script src="city-cards.js"></script><script src="popup.js"></script><script src="city-run.js"></script>
 <script src="/fast-start.js"></script><script src="/daily-panels.js"></script></body>
 </html>
 

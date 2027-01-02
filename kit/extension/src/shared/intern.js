@@ -5,7 +5,7 @@ const InternRules = (() => {
   const goUnban=['Golang','Go开发','Go工程师','Go后端','Go语言'];
   const defaults = {
     keywords: '数据分析,数据开发,数据工程,数据挖掘,数据科学,数据平台,数据仓库,数仓,数据治理,数据质量,数据智能,数据产品,商业分析,业务分析,策略分析,风控策略,供应链分析,BI开发,BI分析,商业智能,ChatBI,智能问数,Text2SQL,TextToSQL,NL2SQL,Agent,智能体,大模型应用,大模型开发,大模型研发,大模型工程,大模型平台,LLM应用,AI应用,AI研发,AI开发,AI工程,AI平台,AI工具,AI工作流,RAG开发,RAG应用,知识库研发,信息检索,检索增强,搜索算法,机器学习,模型评测,模型评估,模型测评,AI评测,AI评估,AI产品,产品实习生AI,产品经理实习生AI,智能产品经理,策略产品,算法产品,大模型产品,AI策略,产品经理,Python开发,Python工程师,后端开发,后端研发,服务端开发,服务端研发,全栈开发,软件开发,测试开发,FDE,前沿部署,前置部署,驻场开发'.split(','),
-    excludeKeywords: ['外包','派遣','猎头','劳务','电话客服','培训招生','直播带货','人力资源','课程顾问',...techBlacklist],
+    excludeKeywords: ['外包','派遣','猎头','劳务','电话客服','培训招生','直播带货','课程顾问','电销','房产经纪'],
     excludeCompanies: [], maxApplications: 60
   };
   const previous=defaults.keywords;
@@ -52,51 +52,96 @@ const InternRules = (() => {
     if(manual.test(d)&&!technical.test(d))return '职责以人工采集、标注或录入为主';
     return '';
   }
-  // Offline ranking, one contribution per signal family. No employer-name bonuses.
-  function jobFit(rawTitle,description=''){
+  // L1+L2 Engine: Pure-JS Negation-Bound TF-IDF+LR Junk Classifier + Cross-Domain Section-Weighted BM25
+  // Replaces legacy hardcoded 8-regex tech-biased jobFit.
+  const getRanker=()=>{
+    if(typeof RankerEngine!=='undefined')return RankerEngine;
+    if(typeof require==='function'){try{return require('./ranker.js')}catch{}}
+    return null;
+  };
+  const stripNegated=(raw)=>{
+    return String(raw||'').normalize('NFKC').replace(/(?:非|不是|并非|无|没有|不涉及|不做|拒绝|严禁|禁止|免|无需|绝非)[\u4e00-\u9fff]{0,6}?(?:外包|派遣|劳务|销售|电销|地推|陌拜|拓客|标注|打标|客服|外呼|提成|招生|代理|驻场|打杂|审核)/g,' ');
+  };
+  function jobFit(rawTitle,description='',intentText='',resumeTerms=[]){
     const t=normalize(rawTitle);
+    const tSafe=normalize(stripNegated(rawTitle));
+    const intent=normalize(intentText);
     const all=normalize(description).replace(/[釆採]/g,'采').split(/去app与boss|工作地址|职位发布者/)[0];
-    const body=all.replace(/(?:接受无|无需|要求有?|有无)?(?:数据开发|数据分析|数仓开发|数据平台开发|数据挖掘)经验/g,'').replace(/^.{0,160}?(?:岗位职责|职位职责|工作职责|工作内容|你要做什么|核心职责|职位描述)[:：]?/,'');
-    const d=body.split(/任职要求|任职资格|岗位要求|职位要求|技能要求|工作要求[:：]|加分项|我们希望你/)[0]||body;
+    const allSafe=normalize(stripNegated(description)).replace(/[釆採]/g,'采').split(/去app与boss|工作地址|职位发布者/)[0];
     const reject=reason=>({score:0,tier:'排除',signals:reason,reason});
-    if(/环境检测实验室|化学分析员|化学检验|生物分析实习|实验室分析|研发实习化学|样品检测/.test(t)||/实验室研发工作.{0,10}化学|负责生物分析样品管理|完成样品检测工作|负责.{0,6}理化检测/.test(d))return reject('实验室检测或化学研发');
-    if(/量化(?:研究|策略|交易|开发|投研|实习)|算法(?:实习|工程师|研究|研发|开发|岗)|规控模型算法/.test(t)&&!/算法产品|算法评测|算法测试/.test(t))return reject('暂不投算法或量化岗');
-    const manual=manualDataReason(rawTitle,description);
+    const wantLabel=/标注|训练师|提示词|prompt|aigc/.test(intent);
+    const wantOps=/运营|新媒体|内容|社群|电商|跨境|小红书|抖音|直播|出海|编辑|文案|策划|市场|品牌|公关/.test(intent);
+    // L1 Hard Redlines (negation-safe): only block explicit manual labeling/telesales/outsourcing/clerical junk
+    const manual=wantLabel?'':manualDataReason(stripNegated(rawTitle),stripNegated(description));
     if(manual)return reject(manual);
-    if(/(?:基地数据审核|数据审核实习|数据审核专员|图片审核员|视频审核员|内容审核员)/.test(t)&&!/系统|平台|工具|开发/.test(t))return reject('人工审核或质检');
+    if(!wantOps&&/(?:基地数据审核|数据审核实习|数据审核专员|图片审核员|视频审核员|内容审核员)/.test(tSafe)&&!/系统|平台|工具|开发/.test(tSafe))return reject('人工审核或质检');
     if(!all)return {score:null,tier:'待看详情',signals:'',reason:''};
-    if(/偏文职|包教包会|重复类工作稳定|负责基地数据审核|(?:数据审核|核查).{0,20}基本的电脑操作/.test(d))return reject('人工审核或文职');
-    if(/日常读帖|(?:公众号|社媒账号).{0,45}(?:排版编辑|文案撰写|素材归档)|招投标业务合同整理/.test(d))return reject('文案、素材或合同整理');
-    if(/传话人.{0,5}执行者|报表更新.{0,25}日常巡检/.test(all))return {score:30,tier:'低匹配',signals:'报表巡检与需求转交',reason:'低匹配或偏事务'};
-    if(/(?:量化策略研发|独立开发量化策略|负责.{0,6}因子挖掘|负责.{0,6}量化策略回测|负责.{0,6}规控算法研发)/.test(d))return reject('暂不投算法或量化岗');
-    let score=40;
+    if(/偏文职|包教包会|重复类工作稳定|负责基地数据审核|(?:数据审核|核查).{0,20}基本的电脑操作/.test(allSafe))return reject('人工审核或文职');
+    if(/传话人.{0,5}执行者|报表更新.{0,25}日常巡检/.test(allSafe))return {score:30,tier:'低匹配',signals:'报表巡检与需求转交',reason:'低匹配或偏事务'};
+
+    // L2 Dual Engine: (A) Negation-Bound TF-IDF+LR Junk Classifier  ||  (B) Section-Weighted BM25 + Synonym Clusters
+    const ranker=getRanker();
+    const junkEval=ranker?ranker.junkScore(rawTitle,description):{prob:0,isJunk:false,isHardJunk:false,topSignals:[],negHits:[]};
+    if(!wantLabel&&junkEval.isHardJunk){
+      return reject('端侧排雷判定水岗('+Math.round(junkEval.prob*100)+'%'+(junkEval.topSignals.length?':'+junkEval.topSignals.join('/'):'')+')');
+    }
+
+    let score=52;
     const signs=[];
-    const add=(yes,n,label)=>{if(yes){score+=n;signs.push(label+(n>0?'+':'')+n)}};
-    add(/数据分析|分析师|数仓|数据(?:开发|工程|平台|系统|治理|科学|产品)|bi分析|商业分析|业务分析|分析咨询|策略分析|风控分析|agent|智能体|ai产品|产品经理|产品实习|大模型|ai应用|后端|开发|可视化|商分|数据挖掘/.test(t),10,'目标方向');
-    add(/数据仓库|数仓|数据管道|etl|指标体系|数据建模|数据模型|埋点|特征构建|数据链路|数据架构|数据分层|数据治理|数据平台|数据标准管理|多传感器|实时计算|自动化|可视化|看板.{0,8}(?:开发|搭建|设计)|(?:开发|搭建|设计).{0,8}看板|数据集.{0,8}(?:建设|构建|处理)|构建.{0,15}数据集/.test(d),22,'数据工程');
-    add(/(?:平台|系统|工具|接口|后端|软件|产品|服务|功能|脚本|模块|流程).{0,12}(?:开发|研发|编写|实现|设计)|(?:开发|研发|编写|设计).{0,10}(?:平台|工具|系统|脚本|接口|服务|模块)|数据开发|爬虫|api开发|技术方案/.test(d),20,'工程实现');
-    add(/agent|智能体|大模型|llm|知识库建设|rag\b|模型评测|模型评估|预训练|模型迭代|模型训练|模型微调|模型推理|多模态数据|智能化场景|生成模型|提示词/.test(d),20,'AI应用');
-    add(/归因|归因分析|异动|漏斗|下钻|留存|建模|实验设计|ab测试|ab实验|统计分析|专题分析|指标建设|预测|模型搭建|量化分析|因果推断|用户行为|特征工程|分析.{0,7}(?:驱动|决策|策略|洞察|原因)|挖掘问题原因|指标异常|经营指标.{0,45}策略制定|交易行为进行分析|分析解决方案|策略优化|风险分析|数据挖掘/.test(d),20,'分析方法');
-    add(/需求(?:调研|分析|挖掘|文档)|产品(?:设计|迭代|方案|规划|原型)|原型设计|产品需求|用户研究|用户调研|产品优化|功能设计|prd|业务流程优化/.test(d),16,'产品设计');
-    add(/sql|python|pandas|spark|flink|powerbi|tableau|hive|clickhouse|kafka/.test(d),12,'技术工具');
-    add(/台账登记|合同整理|流程审批|信息收集.{0,8}整理.{0,5}归档|数据填报审核|日常支出审批|传话人|日常审核与校验|查价.{0,4}比价|竞品比价|日常巡检|数据维护等工作|报表更新|品牌审核标准/.test(d),-22,'事务执行');
-    add(/周报.{0,6}月报.{0,10}(?:更新|整理)|上级.{0,8}(?:日常工作|各项数据需求)|基础数据清洗.{0,10}上级|日常读帖|素材整理|图片处理|报表填充|数据填充/.test(d),-18,'报表或素材整理');
-    if(!signs.length)signs.push('职责证据不足');
-    if(!d||/^(?:接受无|无需|要求有?)?.{0,12}经验$/.test(all)){score=Math.min(score,50);signs.push('职责信息不完整')}
+    if(junkEval.negHits?.length)signs.push('否定保护('+junkEval.negHits.slice(0,2).join('/')+')');
+    if(!wantLabel&&junkEval.isJunk){
+      score-=22;
+      signs.push('排雷灰区('+Math.round(junkEval.prob*100)+'%)-22');
+    }else if(junkEval.prob<0.35){
+      score+=10;
+      signs.push('排雷低风险+10');
+    }
+
+    const rTerms=(Array.isArray(resumeTerms)?resumeTerms:String(resumeTerms||'').split(/[,，、;\n]+/)).map(x=>String(x||'').trim()).filter(Boolean);
+    const iTerms=String(intentText||'').split(/[,，、;\n]+/).map(x=>String(x||'').trim()).filter(Boolean);
+    const queryPool=[...rTerms,...iTerms.slice(0,16)];
+    if(ranker&&queryPool.length){
+      const bm=ranker.bm25Match(queryPool,rawTitle,description);
+      if(bm.bonus>0){
+        score+=bm.bonus;
+        const tags=[...bm.directHits.slice(0,3),...bm.synHits.slice(0,2)].join('/');
+        signs.push('BM25匹配('+(tags||'语义命中')+')+'+bm.bonus);
+      }else{
+        score-=12;
+        signs.push('BM25相关性偏低-12');
+      }
+    }else if(!queryPool.length){
+      // Fallback when caller invokes jobFit(title, jd) without intent/resume context
+      if(all.length>=60&&!junkEval.isJunk){score+=10;signs.push('职责完整+10');}
+    }
+    if(/台账登记|流程审批|日常支出审批|查价.{0,4}比价|竞品比价|报表填充|数据填充/.test(allSafe)){
+      score-=20;signs.push('事务打杂-20');
+    }
+    if(all.length<25){score=Math.min(score,50);signs.push('职责信息不完整');}
     score=Math.max(0,Math.min(100,score));
-    const tier=score>=80?'优先':score>=60?'匹配':score>=35?'待复核':'低匹配';
-    return {score,tier,signals:signs.join('、'),reason:score>=60?'':score>=35?'职责待复核':'低匹配或偏事务'};
+    const tier=score>=80?'优先':score>=65?'匹配':score>=45?'待复核':'低匹配';
+    return {score,tier,junkProb:junkEval.prob,signals:signs.join('、')||'综合评估',reason:score>=65?'':score>=45?'职责待复核':'低匹配或偏事务'};
   }
   function check(job,cfg,detail,record){
     const title=normalize(job.title),company=normalize(job.company);
     if(!title||!company)return '职位或公司缺失';
+    const matchPool=[...(cfg.keywords||[]),...(cfg.query?[cfg.query]:[])];
+    const intentText=matchPool.join(',');
+    const intent=normalize(intentText);
+    const wantOps=/运营|新媒体|内容|社群|电商|跨境|小红书|抖音|直播|出海|编辑|文案/.test(intent);
+    const wantHR=/hr|人力|招聘|人事|组织发展|薪酬|绩效/.test(intent);
+    const wantMkt=/市场|品牌|公关|营销|bd|商务|渠道|用研|策划/.test(intent);
 
-    const fit=jobFit(job.title,detail?.description);
-    if(record)Object.assign(record,{fitScore:fit.score,fitTier:fit.tier,fitSignals:fit.signals});
+    const fit=jobFit(job.title,detail?.description,intentText,cfg.resumeTerms||[]);
+    if(record)Object.assign(record,{fitScore:fit.score,fitTier:fit.tier,fitSignals:fit.signals,junkProb:fit.junkProb});
     if(fit.reason)return fit.reason;
-    if(/内容运营|社群运营|助播/.test(title))return '标注、采集或纯运营';
-    if(sales.test(title)||duties.test(title)||/hr|人力|招聘|客服/.test(title))return '销售、拓客或招聘';
-    if(cfg.jobType!=="全职"&&/兼职|社招|全职岗位|非实习|不招实习|限27届|劳务派遣|外包岗位/.test(title))return '岗位性质或届别不符';
+    const safeTitle=normalize(stripNegated(job.title));
+    if(!wantOps&&/内容运营|社群运营|助播/.test(safeTitle))return '标注、采集或纯运营';
+    const hardSales=/电销|网销|直销|面销|售楼|地推|房产经纪|置业顾问|理财顾问|电话邀约|招生|保险代理|电话销售|陌拜/;
+    if(hardSales.test(safeTitle)||duties.test(safeTitle))return '销售、拓客或招聘';
+    if(!wantMkt&&!wantOps&&!wantHR&&(sales.test(safeTitle)||/hr|人力|招聘|客服/.test(safeTitle)))return '销售、拓客或招聘';
+    if(!wantHR&&/hr|人力|招聘/.test(safeTitle))return '销售、拓客或招聘';
+    if(cfg.jobType!=="全职"&&/兼职|社招|全职岗位|非实习|不招实习|限27届|劳务派遣|外包岗位/.test(safeTitle))return '岗位性质或届别不符';
     if(cfg.jobType!=="全职"&&(cfg.dailyMin||cfg.dailyMax)){
       const pay=dailySalary(job.salary).match(/^(\d+(?:\.\d+)?)(?:[-~至–—](\d+(?:\.\d+)?))?元\/[天日]$/);
       if(!pay)return '无法确认日薪';
@@ -105,36 +150,42 @@ const InternRules = (() => {
       if(high<(cfg.dailyMin||0)||cfg.dailyMax&&low>cfg.dailyMax)return '日薪不符合 '+job.salary;
     }
     const isQuantOrBank=/证券|银行|基金|量化|私募|幻方|九坤|明汯|灵均|衍复|诚奇|佳期|启林|宽德|中金|中信|华泰|国泰君安/.test(company+' '+(detail?.companyInfo||''));
-    if(!isQuantOrBank&&(/未融资/.test(job.text||'')||/未融资/.test(detail?.companyInfo||'')))return '公司未融资';
+    const isAiTech=/ai|agent|智能体|大模型|llm|算法|具身|机器人|数据|研发|模型|评测|开发/.test(title);
+    if(!isQuantOrBank&&!isAiTech&&(/未融资/.test(job.text||'')||/未融资/.test(detail?.companyInfo||'')))return '公司未融资';
     const reason=cfg.jobType==="全职"?fullReason(job,detail):internReason(title,job.text);
     if(reason)return reason;
 
     const hit=(list,str)=>list?.find(w=>normalize(w)&&str.includes(normalize(w)));
     const rawTitle=String(job.title??'').normalize('NFKC').trim();
+    const rawSafeTitle=stripNegated(rawTitle);
+    const poolNorms=new Set(matchPool.map(normalize).filter(Boolean));
     const hitExclude=list=>list?.find(w=>{
       const raw=String(w??'').normalize('NFKC').trim();
       if(!raw)return false;
+      const nw=normalize(raw);
+      if(poolNorms.has(nw)||[...poolNorms].some(p=>p.length>=2&&p.includes(nw)&&techBlacklist.some(tb=>normalize(tb)===nw)))return false;
       if(/^[a-z0-9.+#-]+$/i.test(raw)){
         const esc=raw.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-        return new RegExp('(?:^|[^a-z])'+esc+'(?:$|[^a-z])','i').test(rawTitle);
+        return new RegExp('(?:^|[^a-z])'+esc+'(?:$|[^a-z])','i').test(rawSafeTitle);
       }
-      return normalize(raw)&&title.includes(normalize(raw));
+      return nw&&safeTitle.includes(nw);
     });
     const bad=hit(cfg.excludeCompanies,company)||hitExclude(cfg.excludeKeywords);
     if(bad)return '排除词 '+bad;
     const compact=title.replace(/(?:日常|暑期|寒假|暑假|春季|秋季)?实习生?|工程师|方向|岗位/g,'');
     const preferredAI=/^(商汤科技|商汤|sensetime|商汤科技sensetime)$/.test(company)&&hit([...research,'Agent','智能体'],title);
-    const matches=cfg.keywords?.some(w=>{
+    const matches=matchPool.some(w=>{
       const k=normalize(w);
       if(!k)return false;
-      if(['ai','bi','rag'].includes(k))return new RegExp('(?:^|[^a-z])'+k+'(?:$|[^a-z])','i').test(String(job.title).normalize('NFKC'))||/chatbi|aigc|aiagent|openai|genai/i.test(job.title)&&title.includes(k);
+      if(['ai','bi','rag','hr','ui','ux','ic','bd','pr'].includes(k))return new RegExp('(?:^|[^a-z])'+k+'(?:$|[^a-z])','i').test(String(job.title).normalize('NFKC'))||/chatbi|aigc|aiagent|openai|genai|hrbp/i.test(job.title)&&title.includes(k);
       return title.includes(k)||compact.includes(k);
     });
     if(!matches && !(cfg.previewOnly===true && cfg.keywords?.length===0))return '职位名未命中';
     if(!detail)return '';
     if(!detail.description?.trim())return '缺少职位描述';
     const meta=String(detail.companyInfo||'').normalize('NFKC');
-    if(/(?:^|\s)(房地产|机械设备|教育培训|餐饮|物流|批发\/零售)(?=$|\s)/.test(meta))return '非目标行业';
+    const allowIndustry=/机械|自动化|制造|硬件|芯片|物流|供应链|采购|零售|电商|跨境|教育|课程|生物|医药|地产|建筑/.test(intent);
+    if(!allowIndustry&&/(?:^|\s)(房地产|机械设备|教育培训|餐饮|物流|批发\/零售)(?=$|\s)/.test(meta))return '非目标行业';
     return '';
   }
   const classic={industry:'100020',scale:'304,305,306',stage:'802,803,804,805,806,807,808'};
@@ -161,9 +212,7 @@ const InternRules = (() => {
     if((cfg.techBlacklistVersion||0)<2){
       const unban=new Set(goUnban.map(normalize));
       const cleaned=(cfg.excludeKeywords||[]).filter(w=>!unban.has(normalize(w)));
-      const existing=new Set(cleaned.map(normalize));
-      const added=techBlacklist.filter(w=>!existing.has(normalize(w)));
-      cfg={...cfg,techBlacklistVersion:2,excludeKeywords:[...cleaned,...added]};
+      cfg={...cfg,techBlacklistVersion:2,excludeKeywords:cleaned};
     }
     if((cfg.capRevision||0)<1){
       const cur=Number(cfg.maxApplications)||0;

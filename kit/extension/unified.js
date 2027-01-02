@@ -207,7 +207,13 @@ function ncEligible(j,guard,skip=null,precheck=false){
  if(guard&&isAlreadyApplied(j,guard))return false
  if(skip&&(skip.has(identity(j.id))||skip.has(Tracker.key(j))))return false
  if(InternRules.manualDataReason(j.title,j.jd||''))return false
- if(quickBatch)return !excludedByBlacklist(j,values())&&quickBatch.keywords.some(w=>j.title.toLowerCase().includes(w.toLowerCase()))&&(!quickBatch.quickCities.length||quickBatch.quickCities.some(c=>String(j.city||'').includes(c)))
+ if(quickBatch){
+  const pool=[...(quickBatch.keywords||[]),...(quickBatch.query?[quickBatch.query]:[])].filter(Boolean)
+  const hit=!pool.length||pool.some(w=>j.title.toLowerCase().includes(w.toLowerCase()))
+  const cityTxt=String(j.city||'')
+  const cityOk=!quickBatch.quickCities.length||/全国|不限|远程/.test(cityTxt)||quickBatch.quickCities.some(c=>cityTxt.includes(c))
+  return !excludedByBlacklist(j,values())&&hit&&cityOk
+ }
  const word=$('ncKeyword').value.trim().toLowerCase(),city=$('ncCity').value.trim()
  return !excludedByBlacklist(j,values())&&(j.title+' '+j.company).toLowerCase().includes(word)&&String(j.city||'').includes(city)
 }
@@ -283,16 +289,26 @@ async function scanNC(next,auto=false){
  // Use a separate live list, never page through a user's open tab.
  const baseUrl=new URL(existing?.url||base)
  if(baseUrl.origin!=='https://www.nowcoder.com'||baseUrl.pathname.replace(/\/$/,'')!=='/jobs/intern/center')throw Error('请先打开牛客实习广场')
- for(const key of ['page','pageNo','pageNum','pageIndex','currentPage','keyword'])baseUrl.searchParams.delete(key)
- // 牛客实习广场忽略 URL ?keyword= 参数，通过页面内搜索框共享「站内搜索词」；若搜完岗位不足，再切到全部职位补扫
+ for(const key of ['page','pageNo','pageNum','pageIndex','currentPage','keyword','careerJob'])baseUrl.searchParams.delete(key)
+ // 牛客直接走「推荐流直扫 -> 切最新流补扫 -> 必要时搜索框兜底」，避免站内搜索框精确匹配过窄导致卡在4~8岗
  const sharedQuery=auto&&quickBatch?.query?.trim()?quickBatch.query.trim():''
- const passUrls=[baseUrl.href]
- if(auto&&(baseUrl.searchParams.has('careerJob')||sharedQuery)){
-  const allUrl=new URL(baseUrl.href)
-  allUrl.searchParams.delete('careerJob')
-  passUrls.push(allUrl.href)
+ const passes=[
+  {label:'推荐流',url:baseUrl.href,mode:'recommend'},
+  {label:'最新流',url:baseUrl.href,mode:'latest'}
+ ]
+ if(auto&&sharedQuery)passes.push({label:'搜索「'+sharedQuery+'」',url:baseUrl.href,mode:'search',kw:sharedQuery})
+ const tab=await chrome.tabs.create({url:passes[0].url,active:false})
+ async function clickNCLatest(tabId){
+  await chrome.scripting.executeScript({
+   target:{tabId},
+   func:()=>{
+    const el=[...document.querySelectorAll('span,a,button,li,div')].find(e=>e.children.length===0&&/^最新$/.test((e.innerText||'').trim())&&e.getClientRects().length)
+    if(el){el.click();return true}
+    return false
+   }
+  }).catch(()=>{})
+  await new Promise(r=>setTimeout(r,1400))
  }
- const tab=await chrome.tabs.create({url:passUrls[0],active:false})
  async function applyNCSearch(tabId,kw){
   if(!kw)return
   await chrome.scripting.executeScript({
@@ -335,23 +351,25 @@ async function scanNC(next,auto=false){
    }
  }
  let pages=0,reason=''
- const maxTotalPages=auto?25:20
+ const maxTotalPages=auto?30:20
  try{
-  for(let pi=0;pi<passUrls.length;pi++){
+  for(let pi=0;pi<passes.length;pi++){
+   const pass=passes[pi]
    if(ncStopRequested||auto&&stopJoint)throw Error('已停止')
    if(freshRows.size>=target&&(!auto||pages>=3||[...freshRows.values()].filter(ncPolicy.priority).length>=target||!ncPrefs.read("ncPrefer").trim()))break
    if(pages>=maxTotalPages){reason='自动搜寻已达 '+maxTotalPages+' 页';break}
    if(pi>0){
-    if(freshRows.size>=15)break
-    await chrome.tabs.update(tab.id,{url:passUrls[pi]})
+    if(pass.mode==='search'&&freshRows.size>=15)break
+    await chrome.tabs.update(tab.id,{url:pass.url})
     await new Promise(r=>setTimeout(r,700))
    }
    const started=Date.now()
    while((await chrome.tabs.get(tab.id)).status==='loading'&&Date.now()-started<12000)await new Promise(r=>setTimeout(r,250))
-   if(pi===0&&sharedQuery)await applyNCSearch(tab.id,sharedQuery)
+   if(pass.mode==='latest')await clickNCLatest(tab.id)
+   else if(pass.mode==='search'&&pass.kw)await applyNCSearch(tab.id,pass.kw)
    let rows=await readTab(tab)
    if(!rows.length){
-    if(pi===passUrls.length-1&&!freshRows.size)throw Error('未读到岗位，请检查牛客登录或实习广场')
+    if(pi===passes.length-1&&!freshRows.size)throw Error('未读到岗位，请检查牛客登录或实习广场')
     continue
    }
    while(rows.length){
@@ -361,7 +379,7 @@ async function scanNC(next,auto=false){
     pagesSeen.add(signature);pages++
     pending.push(...rows)
     if(!ncUse.checked||analysis.failed||pages%5===0||pending.length+freshRows.size>=target&&pending.filter(j=>ncEligible(j,guard,skip)).length+freshRows.size>=target)await flush()
-    note.textContent='牛客'+(pi>0?'(全部职位)':'')+'已查 '+pages+' 页 · 已筛出 '+freshRows.size+' / '+target+' 个未投岗位'+(pending.length?' · 合并筛选中 '+pending.length+' 岗':'')
+    note.textContent='牛客('+pass.label+')已查 '+pages+' 页 · 已筛出 '+freshRows.size+' / '+target+' 个未投岗位'+(pending.length?' · 合并筛选中 '+pending.length+' 岗':'')
     if(freshRows.size>=target&&(!auto||pages>=3||[...freshRows.values()].filter(ncPolicy.priority).length>=target||!ncPrefs.read("ncPrefer").trim()))break
     if(pages>=maxTotalPages){reason='自动搜寻已达 '+maxTotalPages+' 页';break}
     const moved=await moveList(tab,rows)
@@ -554,19 +572,30 @@ async function launchJoint(lock,fromPopup,sxPermission){
   return {summary:'牛客 '+rows.length+' 岗 · 站内默认简历',labels:rows.map(j=> '牛客 · '+j.company+' · '+j.title+' · '+j.city),run:async()=>{
    let res=await runNCList(rows)
    if(!autoMode||!quickBatch)return res
-   const nextWords=(quickBatch.keywords||[]).map(w=>String(w||'').trim()).filter(w=>w&&w.toLowerCase()!==String(quickBatch.query||'').trim().toLowerCase())
-   for(let round=0;round<3&&!stopJoint&&!res?.stopped;round++){
+   const simplifyKw=w=>String(w||'').replace(/(?:实习生?|工程师|研发|岗位|方向)$/,'').trim()
+   const fallbackShort=['大模型','AI','算法','数据分析','Python','数据开发','产品','后端','前端','运营','商业分析','测试']
+   const seenKw=new Set([String(quickBatch.query||'').trim().toLowerCase()])
+   const nextWords=[]
+   for(const raw of [...(quickBatch.keywords||[]).map(simplifyKw),...fallbackShort]){
+    const w=String(raw||'').trim()
+    if(!w||seenKw.has(w.toLowerCase()))continue
+    seenKw.add(w.toLowerCase())
+    nextWords.push(w)
+    if(nextWords.length>=12)break
+   }
+   for(let round=0;round<13&&!stopJoint&&!res?.stopped;round++){
     const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
     const qData=(await chrome.storage.local.get('biQuota_nc')).biQuota_nc
     if(qData?.date===date&&qData.used>=100)break
-    const nextKw=nextWords[round]
-    if(!nextKw)break
-    $('ncNote').textContent='牛客本批完成，今日仍有额度，6 秒后自动换词「'+nextKw+'」继续投递…'
-    await new Promise(r=>setTimeout(r,6000))
+    const nextKw=round<nextWords.length?nextWords[round]:(round===nextWords.length?'':null)
+    if(nextKw===null)break
+    $('ncNote').textContent=nextKw?'牛客本批完成，今日仍有额度，3 秒后自动换简词「'+nextKw+'」继续投递（'+(round+1)+'/12）…':'牛客短词已扫完，3 秒后切回推荐流兜底补投…'
+    await new Promise(r=>setTimeout(r,3000))
     if(stopJoint)break
     quickBatch={...quickBatch,query:nextKw}
     const more=await autoDiscoverNC().catch(()=>[])
-    if(!more?.length||stopJoint)break
+    if(stopJoint)break
+    if(!more?.length){$('ncNote').textContent='牛客'+(nextKw?'「'+nextKw+'」':'推荐流')+'暂无未投新岗，继续尝试下一轮…';continue}
     res=await runNCList(more)
    }
    return res

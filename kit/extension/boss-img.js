@@ -21,6 +21,37 @@
     { id: 'hardware', label: '硬件/嵌入式', re: /硬件|嵌入式|芯片|\bic\b|fpga|pcb|单片机|固件|驱动/i, keywords: '硬件,嵌入式,芯片,ic,fpga,pcb,固件,驱动,机电' }
   ];
 
+  const extractResumeTerms = (rawText = '', roleKeywords = '') => {
+    const out = new Set();
+    const text = String(rawText || '').normalize('NFKC');
+    // 1. 提取英文技术/工具/业务缩写词（自动排除常见无意义英文与邮箱域名）
+    const stopEn = new Set(['http','https','www','com','cn','org','net','edu','gmail','qq','163','pdf','jpg','png','resume','cv','email','phone','tel','page','intern','internship','university','college','school','bachelor','master','major','gpa','cet','and','the','for','with','from','that','this','have','been','will','into','over','more','than','using','based','work','team','project','experience','education','skills']);
+    for (const m of text.matchAll(/\b[A-Za-z][A-Za-z0-9.+#/-]{1,22}\b/g)) {
+      const w = m[0].replace(/^[./-]+|[./-]+$/g, '');
+      const lw = w.toLowerCase();
+      if (w.length < 2 || w.length > 20 || stopEn.has(lw) || /^\d+$/.test(w)) continue;
+      if (/^(?:20\d\d|19\d\d)$/.test(w)) continue;
+      out.add(w);
+      if (out.size >= 28) break;
+    }
+    // 2. 提取高区分度中文技能/业务领域词（覆盖技术、数据、产品、运营、财经、设计、法务、硬件等）
+    const zhVocab = [
+      '数据分析','数据开发','数据仓库','数据挖掘','数据治理','商业分析','经营分析','指标体系','归因分析','漏斗分析','AB测试','特征工程','推荐系统','机器学习','深度学习','强化学习','大模型','智能体','知识图谱','向量检索','微调','提示词','多模态','计算机视觉','自然语言处理','具身智能','后端开发','前端开发','全栈开发','分布式','微服务','云原生','自动化测试','性能测试','爬虫',
+      '产品设计','需求分析','原型设计','用户研究','用户体验','商业化','策略产品','数据产品','增长产品',
+      '内容运营','用户运营','社群运营','活动运营','电商运营','新媒体','小红书','抖音','短视频','私域','直播运营','跨境电商','出海','达人运营','转化率','选品','品牌传播','整合营销','市场调研','竞品分析','媒介投放','公关',
+      '财务分析','财务BP','预算管理','成本分析','业财融合','财务核算','审计','税务','估值建模','行业研究','尽职调查','战略规划','管理咨询','风险控制','量化策略','因子挖掘','回测',
+      '供应链','采购管理','库存优化','履约','仓储物流','视觉设计','交互设计','平面设计','动效设计','品牌设计','嵌入式','单片机','电路设计','芯片设计','机械设计','结构设计','仿真分析','临床研究','医学写作','合同审查','知识产权','合规管理','人才寻访','员工关系','薪酬绩效','组织发展'
+    ];
+    for (const term of zhVocab) {
+      if (text.includes(term)) out.add(term);
+    }
+    for (const k of String(roleKeywords || '').split(/[,，、\s]+/)) {
+      const t = k.trim();
+      if (t && t.length >= 2) out.add(t);
+    }
+    return [...out].slice(0, 40);
+  };
+
   function inferRole(fileName, extractedText = '') {
     const fn = String(fileName || '');
     const hitByName = ROLE_RULES.find((r) => r.re.test(fn));
@@ -55,7 +86,8 @@
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
     '<button type="button" id="biImgPick" style="padding:5px 11px;border-radius:8px;border:1px solid #9dc4f4;background:#fff;color:#0a58ca;cursor:pointer;font-size:12px;font-weight:600">上传简历 (支持多选 PDF/图片)</button>' +
     '<button type="button" id="biImgClear" style="padding:5px 9px;border-radius:8px;border:1px solid #d4dfea;background:#fff;color:#5b6b7d;cursor:pointer;font-size:12px" hidden>清空</button>' +
-    '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#335070;cursor:pointer;margin:0"><input type="checkbox" id="biImgHighOnly" checked style="width:auto;margin:0"> 仅 ≥80 分高匹配发送（防风控）</label>' +
+    '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#335070;cursor:pointer;margin:0"><input type="checkbox" id="biImgHighOnly" checked style="width:auto;margin:0"> 仅 ≥80 分高匹配发送</label>' +
+    '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#335070;cursor:pointer;margin:0"><input type="checkbox" id="biImgRedact" checked style="width:auto;margin:0"> PDF转图自动抹去电话/邮箱/微信（防风控）</label>' +
     '<input type="file" id="biImgFile" accept=".pdf,application/pdf,image/png,image/jpeg,image/webp" multiple hidden>' +
     '</div>' +
     '<input type="text" id="biImgGreeting" placeholder="简短招呼语（关闭默认打招呼时自动附带，支持 {岗位} 变量）" style="width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #bfd7f5;border-radius:8px;background:#fff;color:#1d3958;font-size:12px">' +
@@ -66,6 +98,7 @@
   const $ = (id) => document.getElementById(id);
   const elEnable = $('biImgEnable');
   const elHighOnly = $('biImgHighOnly');
+  const elRedact = $('biImgRedact');
   const elPick = $('biImgPick');
   const elClear = $('biImgClear');
   const elFile = $('biImgFile');
@@ -74,11 +107,12 @@
   const elBadge = $('biImgBadge');
 
   const DEFAULT_BRIEF = '您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！';
-  let state = { enabled: false, highOnly: true, name: '', type: '', dataUrl: '', size: 0, greeting: DEFAULT_BRIEF, profiles: [] };
+  let state = { enabled: false, highOnly: true, redactPii: true, name: '', type: '', dataUrl: '', size: 0, greeting: DEFAULT_BRIEF, profiles: [] };
 
   function render() {
     elEnable.checked = !!state.enabled;
     elHighOnly.checked = state.highOnly !== false;
+    elRedact.checked = state.redactPii !== false;
     if (document.activeElement !== elGreeting) elGreeting.value = state.greeting || DEFAULT_BRIEF;
     const pCount = Array.isArray(state.profiles) ? state.profiles.length : 0;
     const hasImg = !!state.dataUrl || pCount > 0;
@@ -144,12 +178,60 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     await page.render({ canvasContext: ctx, viewport }).promise;
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
     let text = '';
     try {
       const content = await page.getTextContent();
       text = content.items.map((it) => it.str || '').join(' ');
+      if (state.redactPii !== false) {
+        // 按行聚类再整行拼接匹配，兼容 Word/LaTeX/在线简历把手机号或邮箱拆成多个 text item 的情况
+        const boxes = [];
+        for (const it of content.items) {
+          const s = String(it.str || '');
+          if (!s.trim()) continue;
+          const tx = pdfjs.Util.transform(viewport.transform, it.transform);
+          const h = Math.max(12, Math.hypot(tx[2], tx[3]) * 1.15);
+          const w = Math.max(8, (it.width || 0) * scale);
+          boxes.push({ s, x: tx[4], y: tx[5], w, h });
+        }
+        const lines = [];
+        for (const b of boxes) {
+          let line = lines.find((l) => Math.abs(l.y - b.y) <= Math.max(6, b.h * 0.55));
+          if (!line) { line = { y: b.y, items: [] }; lines.push(line); }
+          line.items.push(b);
+        }
+        const piiGlobal = /(?:(?:电话|手机|联系方式|Tel|Phone|Mobile)[:：\s]*)?(?:\+?86[-\s]?)?1[3-9]\d[\s-]?\d{4}[\s-]?\d{4}|(?:(?:邮箱|邮件|Email|E-mail|Mail)[:：\s]*)?[\w.+-]+\s*@\s*[\w.-]+\.[a-zA-Z]{2,}|(?:微信|WeChat|VX|vx|QQ)[:：\s]*[a-zA-Z0-9_-]{5,}|[1-9]\d{5}(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])\d{3}[\dXx]/gi;
+        for (const line of lines) {
+          line.items.sort((a, b) => a.x - b.x);
+          let joined = '';
+          const spans = [];
+          for (const it of line.items) {
+            const start = joined.length;
+            joined += it.s;
+            spans.push({ start, end: joined.length, it });
+            joined += ' ';
+          }
+          let m;
+          piiGlobal.lastIndex = 0;
+          while ((m = piiGlobal.exec(joined)) !== null) {
+            const mStart = m.index, mEnd = m.index + m[0].length;
+            const hitItems = spans.filter((sp) => sp.end > mStart && sp.start < mEnd).map((sp) => sp.it);
+            if (!hitItems.length) continue;
+            const x0 = Math.min(...hitItems.map((it) => it.x)) - 4;
+            const x1 = Math.max(...hitItems.map((it) => it.x + it.w)) + 6;
+            const maxH = Math.max(...hitItems.map((it) => it.h));
+            const baseY = hitItems[0].y;
+            const y0 = baseY - maxH * 0.92;
+            const y1 = baseY + maxH * 0.28;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x0, y0, Math.max(48, x1 - x0), y1 - y0);
+            ctx.fillStyle = '#7a869a';
+            ctx.font = Math.max(11, Math.round(maxH * 0.68)) + 'px system-ui, sans-serif';
+            ctx.fillText('已隐藏', x0 + 2, baseY - 1);
+          }
+        }
+      }
     } catch {}
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.86);
     const outName = file.name.replace(/\.pdf$/i, '') + '.jpg';
     return { name: outName, type: 'image/jpeg', dataUrl, size: Math.round(dataUrl.length * 0.75), text };
   }
@@ -188,6 +270,10 @@
     state.highOnly = elHighOnly.checked;
     save();
   };
+  elRedact.onchange = () => {
+    state.redactPii = elRedact.checked;
+    save();
+  };
   elGreeting.oninput = () => {
     state.greeting = elGreeting.value.trim() || DEFAULT_BRIEF;
     save();
@@ -209,11 +295,13 @@
         const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
         const converted = isPdf ? await convertPdfFirstPage(file) : await compressImage(file);
         const role = inferRole(file.name, converted.text);
+        const terms = extractResumeTerms(converted.text, role?.keywords || '');
         if (role) {
           const entry = {
             id: role.id,
             label: role.label,
             keywords: role.keywords,
+            resumeTerms: terms,
             name: converted.name,
             type: converted.type,
             dataUrl: converted.dataUrl,
@@ -224,9 +312,13 @@
           if (idx >= 0) nextProfiles[idx] = entry;
           else nextProfiles.push(entry);
         }
-        if (!defaultItem) defaultItem = converted;
+        if (!defaultItem) defaultItem = { ...converted, resumeTerms: terms };
       }
       const trimmed = nextProfiles.slice(0, 8);
+      const mergedTerms = [...new Set([
+        ...(defaultItem?.resumeTerms || []),
+        ...trimmed.flatMap((p) => Array.isArray(p.resumeTerms) ? p.resumeTerms : [])
+      ])].slice(0, 60);
       state = {
         ...state,
         enabled: true,
@@ -234,6 +326,7 @@
         type: defaultItem?.type || state.type,
         dataUrl: defaultItem?.dataUrl || state.dataUrl,
         size: defaultItem?.size || state.size,
+        resumeTerms: mergedTerms,
         profiles: trimmed
       };
       await save();

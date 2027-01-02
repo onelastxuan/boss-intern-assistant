@@ -48,6 +48,9 @@
       "js": [
         "boss-store.js",
         "src/shared/selectors.js",
+        "src/shared/ranker-model.js",
+        "src/shared/ranker.js",
+        "src/shared/config-sync.js",
         "src/shared/intern.js",
         "src/content/content.js",
         "overlay.js"
@@ -87,5 +90,11 @@
     "48": "icons/icon-48.png",
     "64": "icons/icon-64.png",
     "128": "icons/icon-128.png"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["src/shared/remote-config.json"],
+      "matches": ["https://www.zhipin.com/*", "https://www.nowcoder.com/*", "https://www.shixiseng.com/*"]
+    }
+  ]
 }

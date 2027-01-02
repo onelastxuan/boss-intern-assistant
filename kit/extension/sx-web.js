@@ -24,6 +24,9 @@ function sxCards(){
    seen.add(url.pathname);break
   }
  }
+ if(!out.length&&(/推荐职位|暂无相关|换个关键词|没有找到/.test(document.body.innerText||'')||document.querySelector('.no-result,.empty,[class*="empty"],[class*="no-data"],img[src*="empty"]'))){
+  return {empty:true}
+ }
  return out
 }
 function sxSubmit(job,check,approved=null,token=""){
@@ -340,30 +343,41 @@ function sxSubmit(job,check,approved=null,token=""){
     if(!await $('sxRead').onclick(solo?'solo':true))throw Error(note.textContent)
    }
    await draw()
-   const list=eligible.filter(j=>(!manual||picked.has(j.id))&&(!popupCfg?.quickCities||((!popupCfg.quickCities.length||popupCfg.quickCities.some(c=>String(j.city||'').includes(c)))&&popupCfg.keywords.some(w=>j.title.toLowerCase().includes(w.toLowerCase())||!!j.verifyWord&&j.verifyWord.toLowerCase()===w.trim().toLowerCase())))).slice(0,50).map(j=>({...j}))
+   const sxPool=popupCfg?[...(popupCfg.keywords||[]),...(popupCfg.query?[popupCfg.query]:[])].map(w=>String(w||'').trim().toLowerCase()).filter(Boolean):[]
+   const maskedRe=/[\uE000-\uF8FF]/
+   const list=eligible.filter(j=>(!manual||picked.has(j.id))&&(!popupCfg?.quickCities||((!popupCfg.quickCities.length||popupCfg.quickCities.some(c=>String(j.city||'').includes(c)))&&(!sxPool.length||sxPool.some(w=>j.title.toLowerCase().includes(w)||(!!j.verifyWord&&j.verifyWord.toLowerCase()===w)||(maskedRe.test(j.title)&&String(j.searchWord||'').toLowerCase()===w)))))).slice(0,50).map(j=>({...j}))
    if(!list.length)throw Error(note.textContent+' · '+(eligible.length?'所选条件未命中':'没有可投新岗'))
    const snapshot=filters.map(val)
    return {list,labels:list.map(j=>[j.company,label(j),j.city].join(' · ')),run:async()=>{
     if(stop||(!solo&&stopJoint))return
     if(filters.some((id,i)=>val(id)!==snapshot[i]))throw Error('实习僧筛选已改变，请重新启动')
     let res=await start(list,true)
-    if(!auto||manual||!popupCfg?.keywords?.length)return res
+    if(!auto||manual||!popupCfg)return res
+    const simplify=w=>String(w||'').replace(/(?:实习生?|工程师|研发|岗位|方向)$/,'').trim()
+    const fallbackShort=['大模型','AI','算法','数据分析','Python','数据开发','产品','后端','前端','运营','商业分析','测试']
     const usedWords=new Set([String(popupCfg.query||'').trim().toLowerCase()])
-    const nextWords=popupCfg.keywords.map(w=>String(w||'').trim()).filter(w=>w&&!usedWords.has(w.toLowerCase()))
-    for(let round=0;round<3&&!stop&&!(!solo&&stopJoint)&&!res?.stopped;round++){
+    const nextWords=[]
+    for(const raw of [...(popupCfg.keywords||[]).map(simplify),...fallbackShort]){
+     const w=String(raw||'').trim()
+     if(!w||usedWords.has(w.toLowerCase()))continue
+     usedWords.add(w.toLowerCase())
+     nextWords.push(w)
+     if(nextWords.length>=12)break
+    }
+    for(let round=0;round<12&&!stop&&!(!solo&&stopJoint)&&!res?.stopped;round++){
      const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
      const qData=(await chrome.storage.local.get('biQuota_sx')).biQuota_sx
      if(qData?.date===date&&qData.used>=100)break
      const nextKw=nextWords[round]
      if(!nextKw)break
-     note.textContent='实习僧本批完成，今日仍有额度，6 秒后自动换词「'+nextKw+'」继续投递…'
-     await sleep(6000)
+     note.textContent='实习僧本批完成，今日仍有额度，3 秒后自动换简词「'+nextKw+'」继续投递（'+(round+1)+'/12）…'
+     await sleep(3000)
      if(stop||(!solo&&stopJoint))break
      try{
       const nextPlan=await window.sxJoint.prepare(true,solo,{...popupCfg,query:nextKw})
-      if(!nextPlan?.list?.length)break
+      if(!nextPlan?.list?.length){note.textContent='实习僧「'+nextKw+'」暂无未投新岗，自动切换下一个关键词…';continue}
       res=await start(nextPlan.list,true)
-     }catch{break}
+     }catch{note.textContent='实习僧「'+nextKw+'」无匹配新岗，自动切换下一个关键词…';continue}
     }
     return res
    }}
@@ -459,6 +473,7 @@ function sxSubmit(job,check,approved=null,token=""){
        }
        if(!t.url||!t.url.startsWith(base))continue
        cards=await readPage(temp.id)
+       if(cards?.empty){cards=[];break}
        if(cards.length)break
        if(k>=6&&!wokeList){wokeList=true;await chrome.tabs.update(temp.id,{active:true}).catch(()=>{})}
       }

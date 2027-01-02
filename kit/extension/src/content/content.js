@@ -313,6 +313,19 @@
     const page=searchIdentity(location.href);
     if(!preview)log('自动下滑筛选最多 300 个不同职位，按本次上限沟通');
     const limit=Math.min(200,Math.max(1,Number(config.maxApplications)||1));
+    if(typeof RemoteConfigSync!=='undefined')await RemoteConfigSync.loadConfig().catch(()=>{});
+    const [storedResume,storedAi]=await Promise.all([
+      chrome.storage.local.get('biBossResumeImg').catch(()=>({})),
+      chrome.storage.local.get('biAiJudge').catch(()=>({}))
+    ]);
+    const rData=storedResume?.biBossResumeImg;
+    const resumeTerms=[...new Set([
+      ...(Array.isArray(config.resumeTerms)?config.resumeTerms:[]),
+      ...(Array.isArray(rData?.resumeTerms)?rData.resumeTerms:[]),
+      ...(Array.isArray(rData?.profiles)?rData.profiles.flatMap(p=>Array.isArray(p.resumeTerms)?p.resumeTerms:String(p.keywords||'').split(/[,，、\s]+/)):[])
+    ].map(x=>String(x||'').trim()).filter(x=>x.length>=2))].slice(0,60);
+    if(resumeTerms.length)config={...config,resumeTerms};
+    const aiMode=storedAi?.biAiJudge?.mode==='full'?'full':'grey';
     const key='internBatch200',attempts=(await bossStore.get(key))[key]||[];
     let count=0; state.remaining=limit;
     return explore(async (card,record)=>{
@@ -336,7 +349,23 @@
       log('核对 '+id);
       if(!card.closest('.active'))card.click();
       if(!await waitFor(()=>checkDetail(card,info),{timeout:10000})){if(state.stopRequested)return '已手动停止';skip('详情10秒超时，已自动换下一岗');if(++faults>=5){state.errorCount++;return '连续5次详情或按钮异常，已停止'}return}
-      const rejection=detailReason(card,info,config,record);
+      let rejection=detailReason(card,info,config,record);
+      const isGrey=Boolean(rejection&&/职责待复核|低匹配或偏事务/.test(rejection));
+      const needFullL3=!rejection&&aiMode==='full'&&(record?.fitScore??70)<85;
+      if(isGrey||needFullL3){
+        const jdText=(document.body.innerText.split('职位描述')[1]||'').split(/工作地址|工作地点|职位发布者/)[0].slice(0,550);
+        const aiRes=await chrome.runtime.sendMessage({type:'BI_AI_JUDGE_JOB',title:info.title,company:info.company,query:config.query||'',resumeTerms:config.resumeTerms||[],jd:jdText}).catch(()=>null);
+        if(aiRes&&!aiRes.skipped){
+          if(isGrey&&aiRes.pass===true){
+            log('🤖 L3语义捞回('+ (aiRes.tag||'隐性好岗') +') '+id+'：'+(aiRes.reason||'匹配度达标'),'success');
+            if(record){record.fitScore=Math.max(record.fitScore||60,aiRes.score||74);record.fitTier='L3:'+ (aiRes.tag||'语义通过')}
+            rejection='';
+          }else if(needFullL3&&aiRes.pass===false){
+            rejection='L3拦截('+(aiRes.tag||'挂羊头卖狗肉')+')：'+(aiRes.reason||'职责不符');
+            if(record){record.fitScore=Math.min(record.fitScore||50,aiRes.score||35);record.fitTier='L3拦截'}
+          }
+        }
+      }
       if(rejection){faults=0;skip(rejection);return}
       const label=recruiter(card,info.company);
       record.activity=label;
@@ -372,7 +401,7 @@
       }
       count++;state.remaining=limit-count;
       const relayStart=Date.now();
-      await chrome.runtime.sendMessage({type:'BI_BOSS_PREPARE_CHAT',company:info.company,title:info.title,score:record?.fitScore??0,returnUrl:location.href}).catch(()=>{});
+      await chrome.runtime.sendMessage({type:'BI_BOSS_PREPARE_CHAT',company:info.company,title:info.title,score:record?.fitScore??0,returnUrl:location.href,snap,config,remaining:Math.max(0,limit-count),cityToken:state.cityToken||'',cityUrl:state.cityUrl||''}).catch(()=>{});
       btn.click();reportProgress();
       const sent=()=>/已向BOSS发送消息|已发送消息|已成功向BOSS发送/.test(document.body.innerText)||controls(/^继续沟通$|^继续聊$/).length>0;
       let relayed=false;
@@ -433,7 +462,7 @@
     }
     if (message.type === 'BA_STOP') {
       state.stopRequested = true;
-      
+      chrome.runtime.sendMessage({type:'BI_BOSS_CLEAR_RESUME'}).catch(()=>{});
       log('收到停止指令，正在结束当前任务...', 'warn');
       sendResponse({ ok: true });
       return true;
@@ -494,8 +523,22 @@
     pending=true;
     setTimeout(()=>{pending=false;filterList()},180);
   }
+  chrome.runtime.sendMessage({type:'BI_BOSS_CLAIM_RESUME'}).then(async resume=>{
+    if(!resume?.config||state.running)return
+    if(/安全验证|验证码|操作频繁|操作过于频繁|请求过于频繁|访问频繁|访问过于频繁|达到上限|登录后查看/.test(document.body.innerText))return
+    state.cityToken=resume.cityToken||''
+    state.cityUrl=resume.cityUrl||''
+    await sleep(1200)
+    await runAutomation(resume.config)
+    if(resume.cityToken){
+      let reason=state.summary,count=state.appliedCount
+      if(/安全验证|验证码|操作频繁|操作过于频繁|请求过于频繁|访问频繁|访问过于频繁|达到上限|登录后查看/.test(document.body.innerText))reason='请检查平台提示'
+      await chrome.runtime.sendMessage({type:'BA_CITY_DONE',token:resume.cityToken,count,reason}).catch(()=>{})
+    }
+  }).catch(()=>{})
   chrome.runtime.sendMessage({type:'BA_CITY_READY'}).then(async job=>{
     if(!job?.token)return
+    state.cityToken=job.token;state.cityUrl=job.url||''
     let reason='本页已在运行',count=0
     if(!state.running){
       const target=new URL(job.url),here=new URL(location.href)
