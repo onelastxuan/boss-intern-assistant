@@ -53,6 +53,51 @@ function boardSearch(){
   "量化,量化研究,量化开发,量化策略,量化交易,因子挖掘,策略研究,金融工程,金工,Quant,Quantitative Researcher,Quantitative Developer,Alpha,回测,高频交易"
  ],
  [
+  "🔥 商业分析 / 经营分析 (BA)",
+  "商业分析",
+  "商业分析,经营分析,业务分析,策略分析,商业智能,数据分析,商业化分析,用户分析,增长分析,电商分析,经分,商分,BA,Business Analyst,Commercial Analysis"
+ ],
+ [
+  "🔥 战略发展 / 战略投资 / 咨询 PTA",
+  "战略",
+  "战略,战略分析,战略发展,战略投资,战略BP,战略规划,业务战略,咨询,管理咨询,PTA,行研,行业研究,竞品分析,商业模式,Strategy,Corp Dev,Consulting"
+ ],
+ [
+  "🔥 商业化 / 电商与社区运营",
+  "运营",
+  "商业化,内容运营,社区运营,电商运营,商家运营,活动运营,用户运营,增长运营,达人运营,KOL运营,小红书运营,直播运营,品类运营,垂类运营,Operations"
+ ],
+ [
+  "🔥 跨境电商 / 出海本地化运营",
+  "跨境电商",
+  "跨境电商,出海,海外运营,亚马逊运营,TikTok运营,独立站,Shopify,全球购,海外社媒,海外营销,本地化,跨境运营,外贸,Global Operations,Cross-border"
+ ],
+ [
+  "🔥 供应链 / 采购与履约管理",
+  "供应链",
+  "供应链,供应链运营,供应链管理,供应链计划,采购,采购助理,物流运营,仓储物流,履约,履约策略,计划专员,S&OP,关务,Supply Chain,Procurement"
+ ],
+ [
+  "🔥 投行 IBD / 券商行研 / PE·VC",
+  "行业研究",
+  "行业研究,行研,投行,IBD,券商,研报,一级市场,二级市场,PE,VC,投资实习,风险投资,私募,公募,固收,权益研究,宏观研究,买方,卖方,Equity Research,Investment Banking"
+ ],
+ [
+  "🔥 用户研究 / 消费者洞察 (UXR)",
+  "用户研究",
+  "用户研究,用研,消费者洞察,市场调研,定性研究,定量研究,体验研究,问卷分析,深访,UX研究,UXR,User Research,Consumer Insights,Market Research"
+ ],
+ [
+  "🔥 AI 训练师 / 提示词 & AIGC 内容",
+  "AI训练师",
+  "AI训练师,提示词,Prompt,AIGC,AI内容,AI创意,AI写作,AI标注,数据标注,大模型训练师,AI运营,多模态内容,AI视频,AI设计,Prompt Engineer"
+ ],
+ [
+  "🔥 芯片 IC / 硬件 & 智能终端",
+  "硬件",
+  "硬件,硬件工程师,IC设计,IC验证,数字IC,模拟IC,芯片,半导体,PCB,嵌入式,固件,驱动,FPGA,射频,结构设计,智能硬件,AI硬件,Hardware,ASIC,Firmware"
+ ],
+ [
   "计算机科学 / 软件工程",
   "后端开发",
   "后端,服务端,Java,Python,软件开发,研发工程师,后台开发,后台研发,后端研发,服务端研发,软件工程师,软件研发,应用开发,应用研发,平台开发,平台研发,系统开发,系统研发,全栈,前端,客户端开发,移动端开发,Android,iOS,测试开发,自动化测试,基础架构,基础平台,中间件,数据库开发,分布式系统,云原生,云计算,微服务,Golang,Go开发,C++,C#,Rust,PHP,JavaScript,TypeScript,Node.js,Web开发,AI应用,Agent,智能体,大模型应用,研发效能,开发工具,数据开发,Software Engineer,Software Developer,Backend,Back-end,Full Stack,Frontend,Front-end,SDE Intern"
