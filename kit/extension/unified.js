@@ -109,10 +109,10 @@ function ncGrade(j,ai=''){
  const size=String(j.size||'').replace(/\s/g,'')
  const range=size.match(/(\d+)(?:[-~至–—](\d+))?人/)
  const small=range&&(+range[2]<=100||(!range[2]&&(+range[1]<100||+range[1]===100&&/以下/.test(size)))&&!/以上|\+/.test(size))
- const tech=/人工智能|智能科技|大模型|机器人|芯片|半导体|云计算|软件|数据智能|机器学习|AI|Agent/i.test(sector)||ai==='技术'
+ const tech=/人工智能|智能科技|大模型|机器人|芯片|半导体|云计算|软件|数据智能|数据服务|机器学习|AI|Agent|互联网|信息科技|信息技术|通信电子|企业服务|研究院|研究所|实验室|游戏|直播|电商/i.test(sector)||ai==='技术'
  if(funded&&tech&&(!small||/人工智能|大模型|机器人|芯片|半导体|智能科技|机器学习|AI|Agent/i.test(sector)||ai==='技术'))return result('B','已融资技术团队')
  if(small||stage==='未融资')return result('C',small?'百人以下规模':'未融资')
- if(funded||stage==='不需要融资'&&range&&+range[1]>=100||tech&&range&&+range[1]>=100)return result('B','融资或规模符合')
+ if(funded||(range&&+range[1]>=100)||tech)return result('B',range&&+range[1]>=100?'百人以上企业':'科技/互联网团队')
  return result('C','企业资料不足')
 }
 function ncAllowed(grade,mode){
