@@ -404,11 +404,13 @@ function sxSubmit(job,check,approved=null,token=""){
    const first=tabs.filter(t=>t.url&&new URL(t.url).pathname.replace(/\/$/,'')==='/interns').sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0]
    if(query||first){
     const queries=query?[...new Set([query,...(shared?.terms||[]).map(w=>String(w||'').trim().toLowerCase()).filter(Boolean)])].slice(0,6):['']
-    for(const qWord of queries){
+    for(let qi=0;qi<queries.length;qi++){
+     const qWord=queries[qi]
      if(found.size>=320)break
+     const maxP=qi===0?20:4
      const url=new URL(first?.url||base+'?type=intern');if(qWord)url.searchParams.set('keyword',qWord)
      let page=qWord?0:(Number(url.searchParams.get('page'))||1)-(found.size?0:1)
-     for(let n=0;n<20&&found.size<320;n++){
+     for(let n=0;n<maxP&&found.size<320;n++){
       if(stop||(joint===true&&stopJoint))throw Error('已停止搜索')
       url.searchParams.set('page',String(++page))
       if([...seen].some(v=>same(v,url.href)))continue
