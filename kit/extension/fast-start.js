@@ -26,6 +26,25 @@ const ncPrefs=(()=>{
  if(!embedded)document.body.classList.add('popupDock')
  const start=$('cityRun'),pause=$('cityPause'),solo=start.onclick
  const status=s=>$('fastSummary').textContent=s
+ function popupAlert(msg,focusEl){
+  const text=String(msg||'操作未完成，请检查设置')
+  status('⚠️ '+text)
+  let box=document.getElementById('biErrorPopup')
+  if(!box){
+   box=document.createElement('div')
+   box.id='biErrorPopup'
+   box.setAttribute('role','alert')
+   box.style.cssText='position:fixed;inset:12px 12px auto;z-index:9999;background:#fff1f0;border:1.5px solid #e5484d;color:#9f1219;border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(180,35,24,.18);font:13px/1.5 system-ui;display:flex;align-items:flex-start;justify-content:space-between;gap:10px'
+   box.innerHTML='<div style="display:flex;gap:7px;align-items:flex-start"><span style="font-size:15px;line-height:1.3">⚠️</span><span id="biErrorPopupText" style="font-weight:600;word-break:break-word"></span></div><button type="button" id="biErrorPopupClose" style="border:0;background:transparent;color:#9f1219;font-size:16px;line-height:1;cursor:pointer;padding:0 2px" aria-label="关闭提示">×</button>'
+   document.body.append(box)
+   box.querySelector('#biErrorPopupClose').onclick=()=>{box.hidden=true}
+  }
+  box.querySelector('#biErrorPopupText').textContent=text
+  box.hidden=false
+  clearTimeout(box._t)
+  box._t=setTimeout(()=>{box.hidden=true},8000)
+  if(focusEl){try{focusEl.scrollIntoView({behavior:'smooth',block:'center'});focusEl.focus()}catch{}}
+ }
  const picker=$('channelPicker'),foreignBtn=$('foreignQuickRun'),resumeBtn=$('resumeCurrentPage')
  const picks={boss:$('pickBoss'),nc:$('pickNC'),sx:$('pickSX')}
  function getChannels(){
@@ -195,7 +214,10 @@ const ncPrefs=(()=>{
    status('正在连接工作台…')
    await openBoardAndLaunch(cfg,ch)
    status('请求已发送，请查看各平台进度')
-  }catch(e){status(e.message)}
+  }catch(e){
+   const msg=e?.message||String(e)
+   popupAlert(msg,/搜索词|包含词/.test(msg)?$('query'):null)
+  }
   finally{launching=false;syncButton()}
  }
  async function update(q){
