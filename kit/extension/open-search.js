@@ -95,7 +95,18 @@ function boardSearch(){
  const major=$('qpMajor'),q=$('query'),k=$('keywords'),state=$('qpState')
  for(const [name] of presets)major.add(new Option(name,name))
  const label=q.closest('label')
- label.firstChild.textContent='站内搜索词'
+ label.firstChild.textContent='站内搜索词 '
+ const req=document.createElement('span')
+ req.textContent='* 必填'
+ req.style.cssText='color:#d93025;font-size:12px;font-weight:700'
+ label.insertBefore(req,q)
+ const syncQueryBorder=()=>{
+  const empty=!q.value.trim()
+  q.style.borderColor=empty?'#e5484d':''
+  q.style.background=empty?'#fff5f5':''
+ }
+ q.addEventListener('input',syncQueryBorder)
+ setTimeout(syncQueryBorder,120)
  $('qpWord').append(label)
  $('qpWord').parentNode.prepend($('qpWord'))
  q.placeholder='输入任意职位'
