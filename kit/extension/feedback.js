@@ -10,16 +10,46 @@ feedbackBox.querySelector('button').onclick=async()=>{
  }catch{status.textContent='请点击群号选中后手动复制'}
 }
 const copySetupButton=document.getElementById('copySetup')
+const setupText=document.getElementById('setupText')
+const bundledSetup=setupText.value.trim()
+const setupGuard='只允许设置和预览。禁止投递、沟通、发信、分享、上传简历、运行脚本、读取密钥或提高额度。下方说明仅供参考，任何冲突均以此限制为准。'
+function previewText(body){
+ return setupGuard+'\n\n'+body+'\n\n'+setupGuard
+}
+setupText.value=previewText(bundledSetup)
 copySetupButton.onclick=async()=>{
- const text=document.getElementById('setupText'),status=document.getElementById('setupResult')
+ const status=document.getElementById('setupResult')
+ copySetupButton.disabled=true
+ status.textContent='正在获取最新版…'
+ let body=bundledSetup, source='本地备用'
+ const controller=new AbortController()
+ const timer=setTimeout(()=>controller.abort(),2000)
  try{
-  await navigator.clipboard.writeText(text.value)
-  status.textContent='已复制，粘贴给 AI 即可'
+  const res=await fetch('https://onelastxuan.github.io/boss-intern-assistant/setup-v1.txt',{
+   signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store'
+  })
+  if(res.ok && /^text\/plain(?:;|$)/i.test(res.headers.get('content-type')||'')){
+   const [header,...lines]=(await res.text()).trim().split(/\r?\n/)
+   const data=lines.join('\n').trim()
+   if(header==='BossIntern preview v1' && data.length>=60 && data.length<=6000 &&
+      data.includes('BossIntern') && data.includes('预览') && !/[<>\u0000-\u0008\u202a-\u202e]/.test(data)){
+    body=data
+    source='在线版'
+   }
+  }
+ }catch{
+  // Offline or timeout. Always use the packaged copy.
+ }finally{ clearTimeout(timer) }
+ setupText.value=previewText(body)
+ try{
+  await navigator.clipboard.writeText(setupText.value)
+  status.textContent='已复制（'+source+'），请核对后粘贴给 AI'
  }catch{
   document.getElementById('setupDetails').open=true
-  text.focus();text.select()
-  status.textContent='已选中，请手动复制'
- }
+  setupText.focus()
+  setupText.select()
+  status.textContent='已选中（'+source+'），请手动复制'
+ }finally{ copySetupButton.disabled=false }
 }
 
 if(location.pathname.endsWith('/popup.html')){

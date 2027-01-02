@@ -6,8 +6,12 @@
 
 This policy covers the multi-platform extension distributed via GitHub and the corresponding Microsoft Edge package. It does not cover the separate lightweight edition, desktop software or the independent practices of companion services. The manifest section follows the source in this repository. Store rollouts may lag behind it. The data flows below were reviewed for 1.8.12.
 
+从 1.8.13 起，点击复制 AI 配置指令时，扩展从 GitHub Pages 请求公开纯文本。GitHub 可接收 IP 地址等常规请求信息。请求不附带 Cookie、简历或插件设置。获取失败时使用内置说明。复制只写入剪贴板，粘贴给其他服务由用户决定。
+
+Starting with 1.8.13, clicking the AI setup copy button requests public plain text from GitHub Pages. GitHub receives ordinary request metadata such as the IP address. The request excludes cookies, resumes and extension settings. A bundled copy is used on failure. The extension copies text to the clipboard and does not send it to an AI service through this button.
+
 <!-- manifest:start -->
-**Extension manifest version 1.8.12** (multi-platform edition)
+**Extension manifest version 1.8.13** (multi-platform edition)
 
 - Required permissions — `alarms`, `storage`, `scripting`, `activeTab`, `nativeMessaging`
 - Optional permissions — None
