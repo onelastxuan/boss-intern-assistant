@@ -15,12 +15,19 @@
 | 你想怎么用 | 安装入口 | 使用说明 |
 | --- | --- | --- |
 | **Edge 商店版** · 日常求职，直接用浏览器登录 | [从微软安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) | [三平台搜岗与确认投递](edge/README.md) |
-| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.8](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.8/BossIntern-v1.8.8.zip) | [解压安装与功能图解](docs/personal.md) |
+| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.9](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.9/BossIntern-v1.8.9.zip) | [解压安装与功能图解](docs/personal.md) |
 | **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
 
 <!-- edge-source --> Edge 源码版本 **1.7.11**，商店可用版本请查 Edge 扩展管理页。
 
 三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
+
+## 最新版本 1.8.9 更新日志（Chrome / Edge 浏览器扩展）
+
+- **BOSS 直聘立即沟通自动发图片简历（防风控版）**：支持上传本地单页高清图片简历（仅存本机），关闭 BOSS 默认打招呼语后自动跨标签页接力发送；内置 **5 套带 `{岗位}` 动态变量的自然变体招呼语 + 模拟分段敲字输入**，避免 0ms 整段粘贴触发同质化风控。
+- **三站共享站内搜索词 + 30 个细分岗位快捷模板**：BOSS 直聘、牛客、实习僧三站共享主搜索词（标红必填 + 醒目红色错误弹窗）；内置 16 个高频细分岗（AI Agent、FDE 前线部署、AI Eval 大模型评测、Data Agent、AI 产品经理、财务 BP、商业分析 BA、战略投资、跨境电商、供应链、投行行研、用研 UXR、AI 训练师、芯片硬件、量化等）+ 14 个学科大类，最近选过的模板与搜索词自动置顶。
+- **牛客 & 实习僧稳定性大修**：牛客接入页面内搜索框共享主搜索词、修复大厂/研究所 B 级误杀、放宽投递弹窗匹配并支持 25 页连翻；实习僧修复切词中断、字体混淆校验与后台标签页不激活卡加载问题，主词扫 20 页、补词限 4 页防止宽泛词霸屏。
+- **10 秒单岗看门狗 + 5–9 秒随机节流 + 零权限三站登录态静默检测**：单岗卡顿超 10 秒自动跳过换下一岗（遇到登录/验证/限流/额度满严格暂停保护账号）；不开标签页也能一键静默检测 BOSS / 牛客 / 实习僧真实登录态。
 
 <a id="quickstart"></a>
 

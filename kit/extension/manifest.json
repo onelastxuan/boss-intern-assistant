@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BossIntern · 多平台5秒海投助手",
-  "version": "1.8.8",
+  "version": "1.8.9",
   "description": "BOSS 直聘、牛客、实习僧三站搜岗，筛选后批量沟通与投递，支持简历邮件与可选 AI。5 秒指本地发起搜索，不含加载或投递。",
   "permissions": [
     "alarms",
