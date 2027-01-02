@@ -284,14 +284,36 @@ async function scanNC(next,auto=false){
  const baseUrl=new URL(existing?.url||base)
  if(baseUrl.origin!=='https://www.nowcoder.com'||baseUrl.pathname.replace(/\/$/,'')!=='/jobs/intern/center')throw Error('请先打开牛客实习广场')
  for(const key of ['page','pageNo','pageNum','pageIndex','currentPage','keyword'])baseUrl.searchParams.delete(key)
- // 牛客实习广场忽略 URL ?keyword= 参数，直接顺着分页翻页；若带了 careerJob 窄分类且岗位不足，自动切到全部职位继续扫
+ // 牛客实习广场忽略 URL ?keyword= 参数，通过页面内搜索框共享「站内搜索词」；若搜完岗位不足，再切到全部职位补扫
+ const sharedQuery=auto&&quickBatch?.query?.trim()?quickBatch.query.trim():''
  const passUrls=[baseUrl.href]
- if(auto&&baseUrl.searchParams.has('careerJob')){
+ if(auto&&(baseUrl.searchParams.has('careerJob')||sharedQuery)){
   const allUrl=new URL(baseUrl.href)
   allUrl.searchParams.delete('careerJob')
   passUrls.push(allUrl.href)
  }
  const tab=await chrome.tabs.create({url:passUrls[0],active:false})
+ async function applyNCSearch(tabId,kw){
+  if(!kw)return
+  await chrome.scripting.executeScript({
+   target:{tabId},
+   args:[kw],
+   func:(word)=>{
+    const input=document.querySelector('input[placeholder*="公司名或职位名"],input[placeholder*="职位"],.search-input input')
+    if(!input)return false
+    const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set
+    if(setter)setter.call(input,word);else input.value=word
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+    input.dispatchEvent(new Event('change',{bubbles:true}))
+    input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}))
+    input.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}))
+    const btn=input.parentElement?.querySelector('button,[class*="search"],i,svg')
+    if(btn&&btn!==input)btn.click()
+    return true
+   }
+  }).catch(()=>{})
+  await new Promise(r=>setTimeout(r,1400))
+ }
  const analysis={},filtered=new Map(),freshRows=new Map(),unique=new Set(),pagesSeen=new Set()
  const pending=[]
  async function flush(){
@@ -326,6 +348,7 @@ async function scanNC(next,auto=false){
    }
    const started=Date.now()
    while((await chrome.tabs.get(tab.id)).status==='loading'&&Date.now()-started<12000)await new Promise(r=>setTimeout(r,250))
+   if(pi===0&&sharedQuery)await applyNCSearch(tab.id,sharedQuery)
    let rows=await readTab(tab)
    if(!rows.length){
     if(pi===passUrls.length-1&&!freshRows.size)throw Error('未读到岗位，请检查牛客登录或实习广场')

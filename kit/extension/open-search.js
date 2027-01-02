@@ -18,6 +18,41 @@ function boardSearch(){
  await Promise.all([window.bossReady,window.cityReady])
  const presets=[
  [
+  "🔥 AI Agent / 大模型应用开发",
+  "Agent",
+  "Agent,智能体,AI Agent,大模型应用,LLM,RAG,AI应用,AI开发,AI工程,Prompt,多智能体,工作流,Workflow,MCP,LangGraph,LangChain,大模型开发,大模型工程,AIGC,生成式AI,AI后端,智能应用,AI平台"
+ ],
+ [
+  "🔥 FDE / 前线部署 & AI 解决方案",
+  "前线部署",
+  "前线部署,FDE,Forward Deployed,解决方案,AI解决方案,售前解决方案,大模型解决方案,技术解决方案,行业解决方案,AI交付,大模型交付,客户成功技术,技术顾问,架构师,AI架构,应用架构,部署工程师,现场应用,FAE,Solution Architect,Solutions Engineer"
+ ],
+ [
+  "🔥 AI Eval / 大模型评测与数据",
+  "大模型评测",
+  "大模型评测,模型评测,模型评估,AI评测,算法评测,评测工程师,评估工程师,AI Eval,Evaluation,Benchmark,数据合成,数据构建,对齐,RLHF,SFT,后训练,Prompt工程,模型质量,AI测试,大模型测试,安全评测,红队测试"
+ ],
+ [
+  "🔥 Data Agent / 数据智能开发",
+  "Data Agent",
+  "Data Agent,数据智能,数据开发,数仓,数据仓库,数据工程,数据平台,BI开发,Text2SQL,NL2SQL,ChatBI,智能分析,数据分析,商业智能,数据治理,指标平台,ETL,大数据开发,Data Engineer,Analytics Engineer"
+ ],
+ [
+  "🔥 AI 产品经理",
+  "AI产品经理",
+  "AI产品经理,AI产品,大模型产品,Agent产品,智能体产品,AIGC产品,策略产品,数据产品,平台产品,技术产品,商业化产品,增长产品,产品经理,AI PM,AI Product Manager"
+ ],
+ [
+  "🔥 财务 BP / 商业财务分析",
+  "财务BP",
+  "财务BP,商业财务,财务分析,经营分析,FP&A,业财融合,财务管理,预算分析,成本分析,财务规划,财务实习,经分,商业分析,Finance BP,Financial Analyst"
+ ],
+ [
+  "🔥 量化研究 / 量化开发",
+  "量化",
+  "量化,量化研究,量化开发,量化策略,量化交易,因子挖掘,策略研究,金融工程,金工,Quant,Quantitative Researcher,Quantitative Developer,Alpha,回测,高频交易"
+ ],
+ [
   "计算机科学 / 软件工程",
   "后端开发",
   "后端,服务端,Java,Python,软件开发,研发工程师,后台开发,后台研发,后端研发,服务端研发,软件工程师,软件研发,应用开发,应用研发,平台开发,平台研发,系统开发,系统研发,全栈,前端,客户端开发,移动端开发,Android,iOS,测试开发,自动化测试,基础架构,基础平台,中间件,数据库开发,分布式系统,云原生,云计算,微服务,Golang,Go开发,C++,C#,Rust,PHP,JavaScript,TypeScript,Node.js,Web开发,AI应用,Agent,智能体,大模型应用,研发效能,开发工具,数据开发,Software Engineer,Software Developer,Backend,Back-end,Full Stack,Frontend,Front-end,SDE Intern"
