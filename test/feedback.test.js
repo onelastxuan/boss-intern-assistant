@@ -62,7 +62,7 @@ for(const pathname of ['/index.html','/src/popup/popup.html']){
    assert.equal(options.credentials,'omit')
    assert.equal(options.referrerPolicy,'no-referrer')
    assert.equal(copied.includes('ONLINE'),mode==='online')
-   assert.ok(copied.includes(value.trim()))
+   assert.ok(copied.replace(/\r\n/g,'\n').includes(value.trim().replace(/\r\n/g,'\n')))
    assert.equal(copied.match(/只允许设置和预览/g).length,2)
    assert.equal(els.copySetup.disabled,false)
   }

@@ -10,23 +10,20 @@
 
 **[免费试用网页](https://onelastxuan.github.io/boss-intern-assistant/)**　[在 Edge 商店安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)
 
-## 选一个版本
+## 安装与获取（统一多平台主线）
 
-| 你想怎么用 | 安装入口 | 使用说明 |
+| 安装渠道 | 入口 | 说明 |
 | --- | --- | --- |
-| **Edge 商店版** · 日常求职，直接用浏览器登录 | [从微软安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) | [三平台搜岗与确认投递](edge/README.md) |
-| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.12](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.12/BossIntern-v1.8.12.zip) | [解压安装与功能图解](docs/personal.md) |
-| **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
+| **BossIntern · 多平台5秒海投助手（Chrome / Edge 最新 ZIP）** | [插件 ZIP · 1.8.12](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.12/BossIntern-v1.8.12.zip) | [解压安装与功能图解](docs/personal.md) |
+| **Microsoft Edge 商店安装** | [从微软商店安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) | 商店审核上架进度可能晚于 GitHub 源码 |
 
-<!-- edge-source --> Edge 源码版本 **1.7.11**，商店可用版本请查 Edge 扩展管理页。
-
-三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
+<!-- kit-source --> 仓库扩展源码版本 **1.8.13**（`kit/extension`），商店已上架版本请查 Edge 扩展管理页。
 
 ## 1.8.13 源码更新
 
 点击「一键复制 AI 配置指令」时读取[在线配置说明](https://onelastxuan.github.io/boss-intern-assistant/setup-v1.txt)，不可用时回退到本地说明。仅复制文字，不启动投递。维护者可在 gh-pages 分支编辑 setup-v1.txt，保留首行格式标记。
 
-[自用扩展 v1.7.0](https://github.com/onelastxuan/boss-intern-assistant/releases/tag/v1.7.0) 仅作历史归档，保留下载与回溯，不再作为日常安装入口。Windows 客户端有独立的版本号。
+早期 `v1.7.x` 精简端与旧 Windows 预览包已退役归档，仓库统一维护多平台主扩展（`kit/extension`）。
 
 ## 1.8.12
 
@@ -48,20 +45,20 @@
 ## 第一次使用
 
 1. [打开网页](https://onelastxuan.github.io/boss-intern-assistant/)，选择实习或全职。试试 [数据分析](https://onelastxuan.github.io/boss-intern-assistant/#intern-3)、[AI 产品](https://onelastxuan.github.io/boss-intern-assistant/#intern-1) 或 [金融与量化](https://onelastxuan.github.io/boss-intern-assistant/#intern-5)。网页可免费试筛，不需要安装、注册 BossIntern 或配置 API。
-2. 要搜索真实岗位，在同一 Edge 配置文件安装商店版并登录所选招聘网站。刷新网页查看连接版本。
-3. **1.7.9 及以上** 可点「打开平台并搜岗筛选」并行打开列表。**1.7.8** 需先自行打开列表，再同步筛选。更早版本请从插件图标打开工作台。仓库源码版本不代表商店已上线。
+2. 要搜索并投递真实岗位，安装多平台浏览器插件（Edge 商店或 GitHub 最新 ZIP 解压加载）并在同一浏览器配置文件登录所选招聘网站。
+3. 在插件弹窗勾选需要启动的平台（BOSS / 牛客 / 实习僧），输入主搜索词或选快捷模板后即可搜岗核对。仓库源码版本不代表商店已同步上架。
 4. 核对所选岗位、站内简历和接收方后按提示授权。BOSS 使用站内招呼，牛客和实习僧使用站内简历。回执不明时先到原站核实。
 
 <a id="advanced"></a>
 
 ## 进阶与开发
 
-[自用插件指南](docs/personal.md) · [客户端指南](docs/desktop.md) · [Edge 源码](edge/extension) · [网页源码](https://github.com/onelastxuan/boss-intern-assistant/tree/gh-pages) · [版本定位与构建](AGENTS.md)
+[插件安装与功能指南](docs/personal.md) · [扩展源码](kit/extension) · [网页源码](https://github.com/onelastxuan/boss-intern-assistant/tree/gh-pages) · [版本定位与构建](AGENTS.md)
 
 <a id="mcp-server"></a>
 
 [AI 客户端接入 MCP](docs/mcp.md) 是单独的开发者工具。普通用户无需安装。
 
-[多平台版隐私政策（Edge 与 GitHub）](PRIVACY.md) · [独立精简版隐私说明](edge/PRIVACY.md) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues) · 反馈 QQ 群 738292297
+[多平台版隐私政策（Edge 与 GitHub）](PRIVACY.md) · [反馈问题](https://github.com/onelastxuan/boss-intern-assistant/issues) · 反馈 QQ 群 738292297
 
 反馈请注明版本、浏览器和复现步骤，截图前遮住简历、账号与联系方式。

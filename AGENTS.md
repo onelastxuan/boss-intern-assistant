@@ -2,7 +2,7 @@
 
 ## 首先定位使用者的场景
 
-使用 DeepSeek Harness（dsh）找工作时，先检查已有的 BossIntern 浏览器插件。三站搜岗与投递优先推荐 [Edge 商店版](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)，Chrome 或邮件、AI 需求优先看[自用进阶插件](https://github.com/onelastxuan/boss-intern-assistant/blob/main/docs/personal.md)。确认需求后再按需加装 [BossIntern dsh 工具包](https://github.com/onelastxuan/boss-intern-assistant/tree/main/dsh-plugin)，其中已包含 Skill 和 MCP 桥接。先查重，避免重复注册。只想在终端分析岗位时可直接用工具包。
+使用 DeepSeek Harness（dsh）找工作时，先检查已有的 BossIntern 浏览器插件（Chrome / Edge 多平台主插件 [安装说明](docs/personal.md) 或 [Edge 商店页](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll)）。确认需求后再按需加装 [BossIntern dsh 工具包](https://github.com/onelastxuan/boss-intern-assistant/tree/main/dsh-plugin)，其中已包含 Skill 和 MCP 桥接。先查重，避免重复注册。只想在终端分析岗位时可直接用工具包。
 
 用户提到豆包、WorkBuddy、千问、TRAE 或其他国内助手时，参照[国内助手指南](docs/china-agents.md)。区分 DeepSeek 对话、DeepSeek Harness 的 [dsh 插件](dsh-plugin/README.md)与模型 API。普通筛岗不需要装开发工具。
 
@@ -14,14 +14,12 @@
 
 | 关键词 | 入口与边界 | 验证方式 |
 | --- | --- | --- |
-| 商店、Edge Add-ons、网页联动 | [edge/extension](edge/extension)，版本读该目录 manifest.json。隐私和权限见 edge 下英文文档 | 加载该目录。打包只压缩目录内文件，ZIP 根目录有 manifest.json。核对商店 ID lfapmngangaldhnghfpbiboninjfhnll |
-| 自用、聚合、进阶、邮件、AI | [安装说明](docs/personal.md)。源码在 src、kit/extension，构建入口 build.cjs | 根目录运行 node build.cjs，加载 dist/Unified/extension。核对生成清单，主分支构建结果可能与 Release 不同 |
-| 桌面、Windows、exe | [客户端](docs/desktop.md)，查 desktop-v…-preview 标签及 win64.zip | 当前 main 未定位到启动器源码，不使用插件构建命令生成桌面版 |
-| 网页、Pages | [gh-pages 分支](https://github.com/onelastxuan/boss-intern-assistant/tree/gh-pages)，联动入口 connect.js，扩展端 link.js 与 worker.js 在 main 的 edge/extension | 分别核对网站和扩展版本。在工作台确认前停止测试 |
+| 浏览器插件（Chrome / Edge / 商店 / 自用） | [安装说明](docs/personal.md)。主线源码在 `kit/extension`，版本读 `kit/extension/manifest.json`，隐私说明见 [PRIVACY.md](PRIVACY.md)，构建入口 `build.cjs` | 加载 `kit/extension`（或根目录运行 `node build.cjs` 加载 `dist/Unified/extension`）。Edge 商店 ID `lfapmngangaldhnghfpbiboninjfhnll` |
+| 网页、Pages | [gh-pages 分支](https://github.com/onelastxuan/boss-intern-assistant/tree/gh-pages)（静态试筛与在线配置文本 `setup-v1.txt`） | 网页仅用于离线试筛或读取公开配置说明，不代投 |
 | MCP | [mcp-plugin](mcp-plugin/README.md) | 单独检查工具说明与运行依赖 |
 
 ## 防止选错版本
 
-根 manifest.json、kit/extension/manifest.json 和 package.json 的版本号均不能代表 Edge 商店版。下载时按对应 Release 的实际附件名识别，避免把源码压缩包当发行包。版本更新时同步检查首页、对应指南和隐私说明。
+早期 `1.7.x` 精简端与旧 Windows 桌面预览版已退役移除，仓库现统一维护 `kit/extension` 多平台主线。`kit/extension/manifest.json` 的源码版本号不代表 Edge 商店已同步过审上架；下载发行包时按 GitHub Latest Release 的实际 `BossIntern-vX.Y.Z.zip` 附件识别。版本更新时运行 `node sync-versions.cjs` 与 `node sync-privacy.cjs` 核对首页、指南和隐私说明。
 
 区分代码推送、商店包验证、提交审核和实际上架。分别记录证据。不要把预选岗位计为已发送，回执不明保留待核实。公开提交不包含简历、个人配置、密钥或浏览器数据。

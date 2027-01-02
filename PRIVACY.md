@@ -2,9 +2,9 @@
 
 **固定链接 / Permanent URL** — [BossIntern privacy policy](https://github.com/onelastxuan/boss-intern-assistant/blob/main/PRIVACY.md)
 
-本说明适用于多平台版扩展。搜索、批量沟通与申请会向所选网站及招聘方提供相应信息。启用图片简历发送、AI 或邮件服务前，请核对简历、接收方和配置。重置本轮统计不删除投递记录，也不能恢复平台额度。[独立精简版政策](edge/PRIVACY.md) · [旧版通用说明](docs/PRIVACY-legacy.md)
+本说明适用于多平台版扩展。搜索、批量沟通与申请会向所选网站及招聘方提供相应信息。启用图片简历发送、AI 或邮件服务前，请核对简历、接收方和配置。重置本轮统计不删除投递记录，也不能恢复平台额度。[旧版通用说明](docs/PRIVACY-legacy.md)
 
-This policy covers the multi-platform extension distributed via GitHub and the corresponding Microsoft Edge package. It does not cover the separate lightweight edition, desktop software or the independent practices of companion services. The manifest section follows the source in this repository. Store rollouts may lag behind it. The data flows below were reviewed for 1.8.12.
+This policy covers the multi-platform extension distributed via GitHub and the corresponding Microsoft Edge package. It does not cover retired legacy builds or the independent practices of companion services. The manifest section follows the source in this repository. Store rollouts may lag behind it. The data flows below were reviewed for 1.8.12.
 
 从 1.8.13 起，点击复制 AI 配置指令时，扩展从 GitHub Pages 请求公开纯文本。GitHub 可接收 IP 地址等常规请求信息。请求不附带 Cookie、简历或插件设置。获取失败时使用内置说明。复制只写入剪贴板，粘贴给其他服务由用户决定。
 

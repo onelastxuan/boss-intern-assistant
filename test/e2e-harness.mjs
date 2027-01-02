@@ -352,7 +352,7 @@ async function runBrowserHarness() {
           const reqMark = document.body.innerText.includes('必填');
           const hasCityRun = !!document.getElementById('cityRun');
           const defaultFiltersEmpty = Object.keys(window.bossWebFilters || {}).length === 0;
-          const hasStallBtn = document.querySelectorAll('.bi-rotate-go').length >= 2;
+          const hasStallBtn = document.querySelectorAll('.bi-stall-bar').length >= 2 && document.querySelectorAll('.bi-reset-quota').length >= 2;
           const hasAiPanel = Boolean(document.getElementById('biAiJudgeBox') && document.getElementById('biAiEnabled') && document.getElementById('biAiMode') && document.getElementById('biAiTest'));
           // Test Case 5: InternRules regression for applied/embodied/RL algo & unfunded AI startups + junk blocking
           const cfg = { keywords: ['算法', '大模型', 'Agent', '具身', '强化学习', '数据'], excludeKeywords: ['外包', '销售'], excludeCompanies: [], jobType: '实习' };
