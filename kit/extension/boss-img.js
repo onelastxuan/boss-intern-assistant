@@ -19,6 +19,7 @@
     '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#335070;cursor:pointer;margin:0"><input type="checkbox" id="biImgHighOnly" checked style="width:auto;margin:0"> 仅 ≥80 分高匹配发送（防风控）</label>' +
     '<input type="file" id="biImgFile" accept="image/png,image/jpeg,image/webp" hidden>' +
     '</div>' +
+    '<input type="text" id="biImgGreeting" placeholder="简短招呼语（关闭默认打招呼时自动附带）" style="width:100%;box-sizing:border-box;padding:5px 8px;border:1px solid #bfd7f5;border-radius:8px;background:#fff;color:#1d3958;font-size:12px">' +
     '<small id="biImgStatus" style="color:#3b5675;line-height:1.4;font-size:12px">请提前在 BOSS 设置中关闭默认打招呼语；开启后立即沟通将带简短招呼语并发送图片简历（建议隐藏手机号/微信/二维码）。</small>';
 
   anchor.replaceWith(box);
@@ -29,14 +30,17 @@
   const elPick = $('biImgPick');
   const elClear = $('biImgClear');
   const elFile = $('biImgFile');
+  const elGreeting = $('biImgGreeting');
   const elStatus = $('biImgStatus');
   const elBadge = $('biImgBadge');
 
-  let state = { enabled: false, highOnly: true, name: '', type: '', dataUrl: '', size: 0 };
+  const DEFAULT_BRIEF = '您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！';
+  let state = { enabled: false, highOnly: true, name: '', type: '', dataUrl: '', size: 0, greeting: DEFAULT_BRIEF };
 
   function render() {
     elEnable.checked = !!state.enabled;
     elHighOnly.checked = state.highOnly !== false;
+    if (document.activeElement !== elGreeting) elGreeting.value = state.greeting || DEFAULT_BRIEF;
     const hasImg = !!state.dataUrl;
     elClear.hidden = !hasImg;
     elPick.textContent = hasImg ? '更换图片简历' : '选择图片简历 (PNG/JPG)';
@@ -105,6 +109,10 @@
   };
   elHighOnly.onchange = () => {
     state.highOnly = elHighOnly.checked;
+    save();
+  };
+  elGreeting.oninput = () => {
+    state.greeting = elGreeting.value.trim() || DEFAULT_BRIEF;
     save();
   };
   elPick.onclick = () => elFile.click();

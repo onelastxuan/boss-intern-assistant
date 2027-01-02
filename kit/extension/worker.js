@@ -216,7 +216,7 @@ async function runBossChatImageOnTab(tabId,payload){
     const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
     if(editor&&sendBtn){
      editor.focus()
-     editor.textContent='您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
+     editor.textContent=p.greeting||'您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
      editor.dispatchEvent(new Event('input',{bubbles:true}))
      await sleep(350)
      sendBtn.click()
@@ -283,7 +283,7 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
   if(!cfg?.enabled||!cfg?.dataUrl)return
   if(cfg.highOnly!==false&&Number(relay.score||0)<80)return
   await navigator.locks.request('bi-boss-img-send',async()=>{
-   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),selectFriend:false})
+   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),greeting:String(cfg.greeting||''),selectFriend:false})
    if(relay.sourceTabId&&tabId!==relay.sourceTabId)await chrome.tabs.remove(tabId).catch(()=>{})
   }).catch(()=>{})
  }).catch(()=>{})
@@ -308,7 +308,7 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
     await new Promise(r=>setTimeout(r,350))
    }
    await new Promise(r=>setTimeout(r,1200))
-   return await runBossChatImageOnTab(tab.id,{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),selectFriend:true})
+   return await runBossChatImageOnTab(tab.id,{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),greeting:String(cfg.greeting||''),selectFriend:true})
   }catch(e){
    return {ok:false,reason:e?.message||'发图异常'}
   }finally{
