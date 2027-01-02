@@ -211,6 +211,21 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
      if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
      if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
 
+     // 若用户已关闭 BOSS 默认打招呼语（当前会话尚无我方消息），自动发一句简短招呼
+     const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
+     if(!myMsgs.length){
+      const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
+      const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
+      if(editor&&sendBtn){
+       editor.focus()
+       editor.textContent='您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
+       editor.dispatchEvent(new Event('input',{bubbles:true}))
+       await sleep(300)
+       sendBtn.click()
+       await sleep(700)
+      }
+     }
+
      const parts=payload.dataUrl.split(','),bin=atob(parts[1]||'')
      const bytes=new Uint8Array(bin.length)
      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)

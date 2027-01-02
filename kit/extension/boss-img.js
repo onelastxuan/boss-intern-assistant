@@ -10,7 +10,7 @@
     'grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:10px 12px;margin:6px 0;background:#edf5ff;border:1px solid #cfe3fc;color:#1d3958;border-radius:12px;font:13px/1.5 system-ui;display:grid;gap:7px';
   box.innerHTML =
     '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">' +
-    '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0"><input type="checkbox" id="biImgEnable" style="width:auto;margin:0"> 🖼️ BOSS 打招呼后附发图片简历</label>' +
+    '<label style="display:inline-flex;align-items:center;gap:6px;font-weight:700;cursor:pointer;margin:0"><input type="checkbox" id="biImgEnable" style="width:auto;margin:0"> 🖼️ BOSS 立即沟通自动发图片简历</label>' +
     '<span id="biImgBadge" style="font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:#dceafb;color:#35567c">未开启</span>' +
     '</div>' +
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
@@ -19,7 +19,7 @@
     '<label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#335070;cursor:pointer;margin:0"><input type="checkbox" id="biImgHighOnly" checked style="width:auto;margin:0"> 仅 ≥80 分高匹配发送（防风控）</label>' +
     '<input type="file" id="biImgFile" accept="image/png,image/jpeg,image/webp" hidden>' +
     '</div>' +
-    '<small id="biImgStatus" style="color:#3b5675;line-height:1.4;font-size:12px">未选择图片 · 建议单页高清图并隐藏手机号/微信/二维码；若对方未回复前被平台限制发图将自动跳过。</small>';
+    '<small id="biImgStatus" style="color:#3b5675;line-height:1.4;font-size:12px">请提前在 BOSS 设置中关闭默认打招呼语；开启后立即沟通将带简短招呼语并发送图片简历（建议隐藏手机号/微信/二维码）。</small>';
 
   anchor.replaceWith(box);
 
@@ -56,10 +56,10 @@
     if (hasImg) {
       const kb = Math.max(1, Math.round((state.size || state.dataUrl.length * 0.75) / 1024));
       elStatus.textContent =
-        '当前简历图：' + (state.name || '图片简历') + '（约 ' + kb + ' KB · 仅存本机）';
+        '当前简历图：' + (state.name || '图片简历') + '（约 ' + kb + ' KB · 仅存本机）。请提前在 BOSS 设置中关闭默认打招呼语，插件将带简短文字与图片一起发送。';
     } else {
       elStatus.textContent =
-        '未选择图片 · 建议单页高清图并隐藏手机号/微信/二维码；若对方未回复前被平台限制发图将自动跳过。';
+        '请提前在 BOSS 设置中关闭默认打招呼语；开启后立即沟通将带简短招呼语并发送图片简历（建议隐藏手机号/微信/二维码）。';
     }
   }
 
