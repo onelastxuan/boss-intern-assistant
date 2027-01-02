@@ -551,7 +551,26 @@ async function launchJoint(lock,fromPopup,sxPermission){
   if(stopJoint)return
   }catch(e){quickBatch=null;drawNC();throw e}
   if(!rows.length)throw Error('暂无符合条件的未投新岗')
-  return {summary:'牛客 '+rows.length+' 岗 · 站内默认简历',labels:rows.map(j=> '牛客 · '+j.company+' · '+j.title+' · '+j.city),run:()=>runNCList(rows)}
+  return {summary:'牛客 '+rows.length+' 岗 · 站内默认简历',labels:rows.map(j=> '牛客 · '+j.company+' · '+j.title+' · '+j.city),run:async()=>{
+   let res=await runNCList(rows)
+   if(!autoMode||!quickBatch)return res
+   const nextWords=(quickBatch.keywords||[]).map(w=>String(w||'').trim()).filter(w=>w&&w.toLowerCase()!==String(quickBatch.query||'').trim().toLowerCase())
+   for(let round=0;round<3&&!stopJoint&&!res?.stopped;round++){
+    const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
+    const qData=(await chrome.storage.local.get('biQuota_nc')).biQuota_nc
+    if(qData?.date===date&&qData.used>=100)break
+    const nextKw=nextWords[round]
+    if(!nextKw)break
+    $('ncNote').textContent='牛客本批完成，今日仍有额度，6 秒后自动换词「'+nextKw+'」继续投递…'
+    await new Promise(r=>setTimeout(r,6000))
+    if(stopJoint)break
+    quickBatch={...quickBatch,query:nextKw}
+    const more=await autoDiscoverNC().catch(()=>[])
+    if(!more?.length||stopJoint)break
+    res=await runNCList(more)
+   }
+   return res
+  }}
  })
  if(intern&&$('withSX').checked)add('实习僧','sxNote',async()=>{
   $('sxNote').textContent='正在检查权限…'

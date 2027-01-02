@@ -381,7 +381,7 @@ async function runNCList(list){
  const note=$('ncNote')
  ncRunning=true;drawNC();ncStopRequested=false;$('ncRun').disabled=true;$('ncStop').disabled=false
  const lines=[]
- let confirmed=0,skipped=0
+ let confirmed=0,skipped=0,halted=false
  const sleep=async ms=>{for(let left=ms;left>0&&!ncStopRequested;left-=250)await new Promise(r=>setTimeout(r,Math.min(250,left)))}
  ncLog('batch_start',{count:list.length})
  try{
@@ -395,7 +395,7 @@ async function runNCList(list){
    if(result==='已确认')confirmed++
    else if(result.startsWith('跳过'))skipped++
    lines.push(label+' · '+result)
-   if(ncStopRequested||/登录|验证|限流|频繁|上限|额度|已停止|权限/.test(result))break
+   if(ncStopRequested||/登录|验证|限流|频繁|上限|额度|已停止|权限/.test(result)){halted=true;break}
    if(idx<list.length-1&&!ncStopRequested){
     const delay=5000+Math.floor(Math.random()*4001)
     ncLog('batch_wait',{delayMs:delay,next:list[idx+1]?.id})
@@ -404,8 +404,9 @@ async function runNCList(list){
    }
   }
   ncGuard=await loadAppliedGuard()
-  const summary='本轮新投确认 '+confirmed+' · 跳过 '+skipped+' · 需核实 '+(lines.length-confirmed-skipped)+' · 未处理 '+(list.length-lines.length)+(!ncStopRequested&&lines.length>=list.length?' · 本批已完成，建议换个新关键词继续投下一批':'')
+  const summary='本轮新投确认 '+confirmed+' · 跳过 '+skipped+' · 需核实 '+(lines.length-confirmed-skipped)+' · 未处理 '+(list.length-lines.length)+(!ncStopRequested&&!halted&&lines.length>=list.length?' · 本批已完成':'')
   ncLog('batch_end',{confirmed,skipped,total:list.length})
   note.textContent=lines.concat(summary).join('\n')
+  return {confirmed,stopped:ncStopRequested||halted}
  }finally{ncRunning=false;drawNC();$('ncStop').disabled=true}
 }

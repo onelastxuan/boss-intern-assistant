@@ -54,7 +54,7 @@ function readConfigFromForm() {
     experience: els.experience.value,
     degree: '', excludeUnfunded:true,
     greeting: els.greeting.value.trim() || DEFAULT_GREETING,
-    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 60)),
+    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 150)),
     minDelayMs: Math.max(1000, (Number(els.minDelay.value) || 3) * 1000),
     maxDelayMs: Math.max(1000, (Number(els.maxDelay.value) || 8) * 1000)
   };
@@ -75,7 +75,7 @@ function writeConfigToForm(config) {
   els.experience.value = config.experience || '';
   els.degree.value = '';
   els.greeting.value = config.greeting || DEFAULT_GREETING;
-  els.maxApplications.value = config.maxApplications || 60;
+  els.maxApplications.value = config.maxApplications || 150;
   els.minDelay.value = (config.minDelayMs || 3000) / 1000;
   els.maxDelay.value = (config.maxDelayMs || 8000) / 1000;
 }
@@ -85,7 +85,7 @@ quotaChoice.checked=localStorage.getItem('autoQuota')==='yes'
 quotaChoice.onchange=()=>localStorage.setItem('autoQuota',quotaChoice.checked?'yes':'no')
 window.addEventListener('storage',e=>{if(e.key==='autoQuota')quotaChoice.checked=e.newValue==='yes'})
 async function loadSavedConfig() {
-  const data = await chrome.storage.local.get([STORAGE_KEY_CONFIG,'ba_cap_601']);
+  const data = await chrome.storage.local.get([STORAGE_KEY_CONFIG,'ba_cap_601','ba_personal150']);
   const old=data[STORAGE_KEY_CONFIG]||{};
   const cfg=InternRules.migrate(old);
   if(!old.rulesVersion){cfg.keywords=old.keywords??(old.query?[old.query]:[]);cfg.query=old.query??''}
@@ -95,6 +95,10 @@ async function loadSavedConfig() {
     await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_cap_601:true});
   }
   if(cfg!==old)await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_before_match_517:old});
+  if(globalThis.localBossNationwide!==undefined&&!data.ba_personal150){
+    cfg.dailyCap=150;cfg.maxApplications=150
+    await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_personal150:true,baCityCap:''})
+  }
   writeConfigToForm(cfg);
 }
 

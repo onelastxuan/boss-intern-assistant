@@ -246,7 +246,8 @@ function sxSubmit(job,check,approved=null,token=""){
     }
    }
   }catch(e){msg='页面中断，请核对实习僧投递记录 · '+e.message}
-  finally{running=false;await draw();sync();note.textContent=(msg||'本批已完成，建议换个新关键词继续投下一批')+' · 新确认 '+success+' · 跳过 '+skip+' · 待核实 '+pending.length+(pending.length?'\n'+pending.join('\n'):'')}
+  finally{running=false;await draw();sync();note.textContent=(msg||'本批已完成')+' · 新确认 '+success+' · 跳过 '+skip+' · 待核实 '+pending.length+(pending.length?'\n'+pending.join('\n'):'')}
+  return {success,stopped:stop||!!msg}
  }
  const sleep=ms=>new Promise(r=>setTimeout(r,ms))
  $('sxOpen').onclick=()=>chrome.tabs.create({url:base})
@@ -342,10 +343,29 @@ function sxSubmit(job,check,approved=null,token=""){
    const list=eligible.filter(j=>(!manual||picked.has(j.id))&&(!popupCfg?.quickCities||((!popupCfg.quickCities.length||popupCfg.quickCities.some(c=>String(j.city||'').includes(c)))&&popupCfg.keywords.some(w=>j.title.toLowerCase().includes(w.toLowerCase())||!!j.verifyWord&&j.verifyWord.toLowerCase()===w.trim().toLowerCase())))).slice(0,50).map(j=>({...j}))
    if(!list.length)throw Error(note.textContent+' · '+(eligible.length?'所选条件未命中':'没有可投新岗'))
    const snapshot=filters.map(val)
-   return {list,labels:list.map(j=>[j.company,label(j),j.city].join(' · ')),run:()=>{
+   return {list,labels:list.map(j=>[j.company,label(j),j.city].join(' · ')),run:async()=>{
     if(stop||(!solo&&stopJoint))return
     if(filters.some((id,i)=>val(id)!==snapshot[i]))throw Error('实习僧筛选已改变，请重新启动')
-    return start(list,true)
+    let res=await start(list,true)
+    if(!auto||manual||!popupCfg?.keywords?.length)return res
+    const usedWords=new Set([String(popupCfg.query||'').trim().toLowerCase()])
+    const nextWords=popupCfg.keywords.map(w=>String(w||'').trim()).filter(w=>w&&!usedWords.has(w.toLowerCase()))
+    for(let round=0;round<3&&!stop&&!(!solo&&stopJoint)&&!res?.stopped;round++){
+     const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
+     const qData=(await chrome.storage.local.get('biQuota_sx')).biQuota_sx
+     if(qData?.date===date&&qData.used>=100)break
+     const nextKw=nextWords[round]
+     if(!nextKw)break
+     note.textContent='实习僧本批完成，今日仍有额度，6 秒后自动换词「'+nextKw+'」继续投递…'
+     await sleep(6000)
+     if(stop||(!solo&&stopJoint))break
+     try{
+      const nextPlan=await window.sxJoint.prepare(true,solo,{...popupCfg,query:nextKw})
+      if(!nextPlan?.list?.length)break
+      res=await start(nextPlan.list,true)
+     }catch{break}
+    }
+    return res
    }}
   },
   stop(){if(running||reading||preparing)cancel.click()}
