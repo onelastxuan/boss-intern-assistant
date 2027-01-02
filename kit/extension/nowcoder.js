@@ -404,7 +404,7 @@ async function runNCList(list){
    }
   }
   ncGuard=await loadAppliedGuard()
-  const summary='本轮新投确认 '+confirmed+' · 跳过 '+skipped+' · 需核实 '+(lines.length-confirmed-skipped)+' · 未处理 '+(list.length-lines.length)
+  const summary='本轮新投确认 '+confirmed+' · 跳过 '+skipped+' · 需核实 '+(lines.length-confirmed-skipped)+' · 未处理 '+(list.length-lines.length)+(!ncStopRequested&&lines.length>=list.length?' · 本批已完成，建议换个新关键词继续投下一批':'')
   ncLog('batch_end',{confirmed,skipped,total:list.length})
   note.textContent=lines.concat(summary).join('\n')
  }finally{ncRunning=false;drawNC();$('ncStop').disabled=true}

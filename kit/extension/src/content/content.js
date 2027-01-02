@@ -392,7 +392,7 @@
       // stay button handled above
       if(daily.attempts>=(daily.platformLimit??Infinity))return '已达平台提示的剩余沟通额度';
       if(daily.attempts>=cap)return '已达今日尝试上限';
-      if(count>=limit)return '已达到本次尝试上限 '+limit;
+      if(count>=limit)return '本批已达上限 '+limit+' 次，建议换个新关键词继续投下一批';
       for(let ms=randomDelay(config.minDelayMs,config.maxDelayMs);ms>0&&!state.stopRequested;ms-=250)await sleep(Math.min(250,ms));
     });
   }

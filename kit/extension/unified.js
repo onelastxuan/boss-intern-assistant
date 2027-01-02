@@ -592,6 +592,11 @@ async function launchJoint(lock,fromPopup,sxPermission){
   await Promise.all(plans.map(p=>p.run()))
  }
  show()
+ if(!stopJoint){
+  const doneMsg='✅ 本批投递已完成（已达单批上限或当前词已扫完），建议稍歇几分钟，换个新关键词后继续投下一批。'
+  jointNote([doneMsg,...warnings].join(' '))
+  document.title='✅ 本批完成 · 换词可续投'
+ }
 }
 let jointActive=false
 async function startJoint(fromPopup){

@@ -246,7 +246,7 @@ function sxSubmit(job,check,approved=null,token=""){
     }
    }
   }catch(e){msg='页面中断，请核对实习僧投递记录 · '+e.message}
-  finally{running=false;await draw();sync();note.textContent=(msg||'本批完成')+' · 新确认 '+success+' · 跳过 '+skip+' · 待核实 '+pending.length+(pending.length?'\n'+pending.join('\n'):'')}
+  finally{running=false;await draw();sync();note.textContent=(msg||'本批已完成，建议换个新关键词继续投下一批')+' · 新确认 '+success+' · 跳过 '+skip+' · 待核实 '+pending.length+(pending.length?'\n'+pending.join('\n'):'')}
  }
  const sleep=ms=>new Promise(r=>setTimeout(r,ms))
  $('sxOpen').onclick=()=>chrome.tabs.create({url:base})
