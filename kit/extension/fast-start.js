@@ -65,14 +65,14 @@ const ncPrefs=(()=>{
   if(ch.nc)names.push('牛客');if(ch.sx)names.push('实习僧')
   if(!names.length){
    start.disabled=true
-   start.textContent='请至少选择一个渠道'
+   start.textContent='请选择平台'
   }else{
    start.disabled=false
-   start.textContent=names.length===1&&ch.boss?'⚡ 开始 BOSS 自动投递':'⚡ 一键'+(names.length>1?'同时':'')+'投递（'+names.join('+')+'）'
+   start.textContent='⚡ 一键投递'
   }
  }
  if(!embedded){
-  const defaults={boss:true,nc:false,sx:false}
+  const defaults={boss:true,nc:true,sx:true}
   for(const [k,el] of Object.entries(picks)){
    if(!el)continue
    const saved=localStorage.getItem('channelV4_'+k)??localStorage.getItem('pickChannelV3_'+k)
@@ -192,7 +192,7 @@ const ncPrefs=(()=>{
  document.addEventListener('invalid',()=>{$('prefsFold').open=true},true)
  start.onclick=async()=>{
   if(launching)return
-  launching=true;start.disabled=true
+  launching=true;start.disabled=true;for(const el of Object.values(picks))el.disabled=true
   try{
    const ch=getChannels()
    if(ch.sx&&!await chrome.permissions.contains({origins:['https://www.shixiseng.com/*']})){
@@ -218,7 +218,7 @@ const ncPrefs=(()=>{
    const msg=e?.message||String(e)
    popupAlert(msg,/搜索词|包含词/.test(msg)?$('query'):null)
   }
-  finally{launching=false;syncButton()}
+  finally{launching=false;for(const el of Object.values(picks))el.disabled=false;syncButton()}
  }
  async function update(q){
   start.hidden=!!q?.active

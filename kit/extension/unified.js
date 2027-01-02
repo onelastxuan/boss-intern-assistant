@@ -681,15 +681,15 @@ function syncJointChannelLabels(){
  for(const btnId of ['homeLaunchAll','runBoth','heroQuickLaunch']){
   const btn=$(btnId)
   if(!btn)continue
-  btn.textContent=btnId==='heroQuickLaunch'?(names.length?'⚡ 投递（'+names.join('+')+'）':'⚡ 一键投递'):text
+  btn.textContent=names.length?'⚡ 一键投递':'请选择平台'
   btn.disabled=jointActive||!names.length
  }
 }
-const defaultJointChannels={withBoss:true,withNC:false,withSX:false}
+const defaultJointChannels={withBoss:true,withNC:true,withSX:true}
 for(const [homeId,bothId] of channelPairs){
  const homeEl=$(homeId),bothEl=$(bothId)
  const channelKey='channelV4_'+bothId.slice(4).toLowerCase()
- window.addEventListener('storage',e=>{if(e.key===channelKey&&bothEl){bothEl.checked=e.newValue==='yes';syncJointChannelLabels()}})
+ window.addEventListener('storage',e=>{if(!jointActive&&e.key===channelKey&&bothEl){bothEl.checked=e.newValue==='yes';syncJointChannelLabels()}})
  if(bothEl){
   const saved=localStorage.getItem(channelKey)??localStorage.getItem('jointChannelV3_'+bothId)
   bothEl.checked=saved===null?defaultJointChannels[bothId]:saved==='yes'
