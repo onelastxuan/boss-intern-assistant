@@ -14,7 +14,7 @@ const block=[
  '- Optional website access — '+list(m.optional_host_permissions),
  '- Automatic page scripts — '+list([...new Set((m.content_scripts||[]).flatMap(c=>c.matches))]),
  '',end
-].join('\n')
+].join(s.includes('\r\n')?'\r\n':'\n')
 const next=s.slice(0,s.indexOf(start))+block+s.slice(s.indexOf(end)+end.length)
 if(s!==next){
  if(!process.argv.includes('--write'))throw Error('Run node sync-privacy.cjs --write')
