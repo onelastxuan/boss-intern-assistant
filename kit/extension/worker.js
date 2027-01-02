@@ -181,13 +181,15 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   try{
    tab=await chrome.tabs.create({url:'https://www.zhipin.com/web/geek/chat',active:false})
    const deadline=Date.now()+18000
+   let woke=false
    while(Date.now()<deadline){
     const info=await chrome.tabs.get(tab.id).catch(()=>null)
     if(!info)return {ok:false,reason:'聊天页已关闭'}
     if(info.status==='complete')break
+    if(!woke&&Date.now()>deadline-14000){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
     await new Promise(r=>setTimeout(r,350))
    }
-   await new Promise(r=>setTimeout(r,1500))
+   await new Promise(r=>setTimeout(r,1400))
    const [{result}={}]=(await chrome.scripting.executeScript({
     target:{tabId:tab.id},
     args:[{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl)}],
@@ -196,44 +198,62 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
      const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase()
      const wantCo=norm(payload.company),wantTitle=norm(payload.title)
      let items=[]
-     for(let i=0;i<16;i++){
-      items=[...document.querySelectorAll('.geek-item,.friend-content,.user-list li,[role="listitem"]')].filter(e=>e.getClientRects().length)
+     for(let i=0;i<18;i++){
+      items=[...document.querySelectorAll('.friend-content,.geek-item,.user-list li,[role="listitem"]')].filter(e=>e.getClientRects().length)
       if(items.length)break
       await sleep(400)
      }
      if(!items.length)return {ok:false,reason:'未加载到聊天列表'}
      const hit=items.find(e=>{const t=norm(e.innerText);return (wantCo&&t.includes(wantCo))||(wantTitle&&t.includes(wantTitle))})||items[0]
      hit.click()
-     await sleep(900)
+     await sleep(1100)
      const bodyTxt=document.body.innerText||''
      if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
      if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
-     const findInput=()=>[...document.querySelectorAll('input[type="file"]')].find(el=>{
-      const acc=(el.getAttribute('accept')||'').toLowerCase()
-      return acc.includes('image')||acc.includes('png')||acc.includes('jpg')||el.closest('[class*="img"],[class*="pic"],[class*="chat"],[class*="tool"]')
-     })||document.querySelector('input[type="file"]')
-     let input=findInput()
-     if(!input){
-      const icon=[...document.querySelectorAll('.btn-sendimg,[class*="icon-image"],[class*="send-img"],[title*="图片"],[aria-label*="图片"]')].find(e=>e.getClientRects().length)
-      if(icon){icon.click();await sleep(400);input=findInput()}
-     }
-     if(!input)return {ok:false,reason:'未找到聊天发图控件（可能需对方先回复）'}
+
      const parts=payload.dataUrl.split(','),bin=atob(parts[1]||'')
      const bytes=new Uint8Array(bin.length)
      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
      const file=new File([bytes],payload.name,{type:payload.type})
      const dt=new DataTransfer()
      dt.items.add(file)
-     input.files=dt.files
-     input.dispatchEvent(new Event('input',{bubbles:true}))
-     input.dispatchEvent(new Event('change',{bubbles:true}))
+
+     // 通道 1：优先走 BOSS 网页版原生 .btn-sendimg input[type="file"]
+     const findInput=()=>
+      document.querySelector('div[aria-label="发送图片"].btn-sendimg input[type="file"]')||
+      document.querySelector('.btn-sendimg input[type="file"]')||
+      document.querySelector('.toolbar-btn-content input[type="file"]')||
+      [...document.querySelectorAll('input[type="file"]')].find(el=>{
+       const acc=(el.getAttribute('accept')||'').toLowerCase()
+       return acc.includes('image')||acc.includes('png')||acc.includes('jpg')
+      })||
+      document.querySelector('input[type="file"]')
+
+     let input=findInput(),sentVia=''
+     if(input){
+      input.files=dt.files
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+      input.dispatchEvent(new Event('change',{bubbles:true}))
+      sentVia='file-input'
+     }else{
+      // 通道 2：兜底模拟往聊天输入框粘贴图片 (Ctrl+V)
+      const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
+      if(editor){
+       editor.focus()
+       const pasteEv=new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt})
+       editor.dispatchEvent(pasteEv)
+       sentVia='paste'
+      }
+     }
+     if(!sentVia)return {ok:false,reason:'未找到聊天发图控件（可能需对方先回复）'}
+
      await sleep(1200)
-     const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|发送|确定)$/.test((e.innerText||'').trim()))
+     const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|确认|发送图片|确定)$/.test((e.innerText||'').trim()))
      if(confirmBtn){confirmBtn.click();await sleep(900)}
      const after=document.body.innerText||''
      if(/对方回复后|回复后才可|发送失败|不支持发送图片/.test(after))return {ok:false,reason:'未回复前发图被平台拦截，已跳过'}
-     await sleep(1200)
-     return {ok:true}
+     await sleep(1600)
+     return {ok:true,via:sentVia}
     }
    }))||[]
    return result||{ok:false,reason:'发图脚本无返回'}
