@@ -403,7 +403,8 @@ function sxSubmit(job,check,approved=null,token=""){
    if(stop)return false
    const first=tabs.filter(t=>t.url&&new URL(t.url).pathname.replace(/\/$/,'')==='/interns').sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0]
    if(query||first){
-    const queries=query?[...new Set([query,...(shared?.terms||[]).map(w=>String(w||'').trim().toLowerCase()).filter(Boolean)])].slice(0,6):['']
+    // 只按用户填写的「站内搜索词」检索（支持逗号分隔多词），不把下方「职位包含任一词」当搜索词乱搜
+    const queries=query?[...new Set(query.split(/[,，、;；\n]+/).map(w=>w.trim().toLowerCase()).filter(Boolean))].slice(0,4):['']
     for(let qi=0;qi<queries.length;qi++){
      const qWord=queries[qi]
      if(found.size>=320)break
