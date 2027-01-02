@@ -404,13 +404,20 @@ async function scan(next,onlyNewSites=false){
      let rows=await readTab(t)
      if(!rows.length){update(name,'未读到卡片，请检查加载、验证或页面格式');return}
      let count=0,dup=0,added=0
-     for(let i=0;i<4;i++){
+     const isNCList=u.includes('/jobs/intern/center')
+     const maxFlips=isNCList?12:4
+     for(let i=0;i<maxFlips;i++){
       const r=ingest(rows)
       read+=rows.length;count+=rows.length;dup+=r.duplicates;added+=r.added
       await persist();render()
       const info='读取 '+count+' · 重复 '+dup+' · 新增 '+added+' · 翻页 '+i+' 次'
       update(name,info)
-      if(i===3||(!next&&added)||(i>0&&r.added)||(!isWD(u)&&!u.includes('/jobs/intern/center')))break
+      if(i===maxFlips-1)break
+      if(isNCList){
+       if(added>=80||(i>0&&r.added===0&&rows.length>0))break
+      }else{
+       if((!next&&added)||(i>0&&r.added)||!isWD(u))break
+      }
       const moved=await moveList(t,rows)
       if(!moved.rows){update(name,info+' · '+moved.note);break}
       rows=moved.rows
@@ -458,9 +465,42 @@ action('quick',async()=>{
 })
 
 action('queue',async()=>{if(!selected.size)throw Error('请先勾选岗位，每次打开一个申请页。');await apply(jobs.get([...selected][0]))})
+function syncDirections(data){
+ for(const [key,name] of Object.entries(data)){
+  if(/^direction:custom_[a-f0-9-]{36}$/.test(key)&&typeof name==='string'&&name.trim())cvs[key.slice(10)]=[name,'']
+ }
+ for(const id of ['slotType','atsSlot']){
+  for(const [key,[label]] of Object.entries(cvs)){
+   if(![...$(id).options].some(o=>o.value===key))$(id).add(new Option(label,key))
+  }
+ }
+}
+$('addDirection').onclick=async()=>{
+ const name=$('directionName').value.trim()
+ if(!name||name.length>32)return sayHub('请输入 1 到 32 个字的简历方向')
+ await deskReady
+ const data=await chrome.storage.local.get(null)
+ syncDirections(data)
+ let key=[...$('slotType').options].find(o=>o.textContent===name)?.value
+ if(!key){
+  key='custom_'+crypto.randomUUID()
+  const field='direction:'+key
+  await chrome.storage.local.set({[field]:name})
+  data[field]=name;syncDirections(data)
+ }
+ showFiles(data)
+ $('slotType').value=key
+ $('slotType').dispatchEvent(new Event('input',{bubbles:true}))
+ $('slotType').dispatchEvent(new Event('change',{bubbles:true}))
+ $('directionName').value=''
+ $('addDirectionBox').open=false
+ render()
+}
+
 const imported=new Set()
 function hasCV(key){return !!cvs[key]&&(bundledCV||imported.has(key))}
 function showFiles(data){
+ syncDirections(data)
  const box=$('cvFiles');box.replaceChildren()
  for(const [key,[label]] of Object.entries(cvs)){
   if(![...$('defaultCV').options].some(o=>o.value===key))$('defaultCV').add(new Option(label,key))
@@ -491,10 +531,10 @@ function showFiles(data){
  }
 }
 async function init(){
- const data=await chrome.storage.local.get(['cvChoice','prefs','done','savedJobs','positions','queue','boardId','lastScan','seenIds','freshIds','techBlacklistVersion','foreignPoolVersion'])
+ const data=await chrome.storage.local.get(null)
  for(const [k,v] of data.cvChoice||[])cvChoice.set(k,v)
  done=new Set(data.done||[])
- const receipts=await chrome.storage.local.get(null)
+ const receipts=data
  showFiles(receipts)
  $('defaultCV').value=receipts.defaultCV||''
  $('defaultCV').onchange=async()=>{await chrome.storage.local.set({defaultCV:$('defaultCV').value});render()}
@@ -540,7 +580,7 @@ async function init(){
  }
  if(/^Continental,BoschGroup$/i.test($('companies').value.trim()))$('companies').value+=',QIMA,HmGroup'
  if($('sites').value.trim()==='https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite')$('sites').value+='\nhttps://intel.wd1.myworkdayjobs.com/en-US/External'
- render();await historyView();await refresh()
+ render();await Promise.all([historyView(),refresh()])
 }
 const deskReady=init();deskReady.catch(showError)
 

@@ -58,6 +58,11 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
  ;(async()=>{
   const entry=(await chrome.storage.session.get(k))[k]
   const u=new URL(sender.url)
+  if(/^custom_[a-f0-9-]{36}$/.test(entry?.cv)){
+   const field='direction:'+entry.cv
+   const label=(await chrome.storage.local.get(field))[field]
+   if(label)cvs[entry.cv]=[label,'']
+  }
   if(!entry?.cv||!jobLink(u.href)||u.origin!==entry.origin||u.pathname!==entry.path||!cvs[entry.cv])return reply(null)
   const [label,name]=cvs[entry.cv]
   const key='pdf:'+entry.cv
@@ -119,5 +124,124 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   if(j?.batch&&sameApplication(j,new URL(s.url)))
    await chrome.storage.session.set({['blocked:'+j.batch.token]:String(m.reason).slice(0,180)})
  })().then(()=>reply(true),()=>reply(false))
+ return true
+})
+
+importScripts('mail-rules.js','mail-background.js')
+
+;chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.type!=='BI_DAILY_SLOT'||s.id!==chrome.runtime.id||s.frameId!==0)return
+ const boss=s.url?.startsWith('https://www.zhipin.com/web/geek/job')
+ if(boss?m.channel!=='boss':(s.url?.split(/[?#]/)[0]!==chrome.runtime.getURL('index.html')||!['nc','sx'].includes(m.channel)))return
+ const key='biQuota_'+m.channel
+ navigator.locks.request('biQuotaDaily',async()=>{
+  const data=await chrome.storage.local.get([key,'biLegacyOther','ba_daily','biDaily150'])
+  const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
+  const old=data.ba_daily?.date===date?data.ba_daily.attempts:0
+  const legacy=data.biDaily150?.date===date?data.biDaily150.used:0
+  const other=data.biLegacyOther?.date===date?data.biLegacyOther.used:Math.max(0,legacy-old)
+  const used=data[key]?.date===date?Math.max(data[key].used,boss?old:0):boss?old:other
+  if(!Number.isInteger(used)||used<0)return false
+  if(used>=(boss?150:100))return m.detail===true?'limit':false
+  await chrome.storage.local.set({biLegacyOther:{date,used:other},[key]:{date,used:used+1}})
+  return true
+ }).then(reply,()=>reply(false))
+ return true
+})
+
+
+importScripts('daily-badge.js')
+
+chrome.runtime.onMessage.addListener((m,sender,reply)=>{
+ if(m?.type!=='BI_START_SELECTED'||sender.id!==chrome.runtime.id||
+    sender.url!==chrome.runtime.getURL('src/popup/popup.html')||sender.frameId>0)return
+ navigator.locks.request('bi-open-board',async()=>{
+  const {channels,cfg,cap}=m
+  if(!channels||!cfg?.query?.trim()||!cfg.keywords?.length||!(channels.nc||channels.sx))throw Error('缺少平台或搜索条件')
+  const last=(await chrome.storage.session.get('biLaunchStatus')).biLaunchStatus
+  if(last&&Date.now()-last.time<4000)throw Error('刚刚已请求启动，请查看工作台')
+  const time=Date.now()
+  const sxAllowed=!channels.sx||await chrome.permissions.contains({origins:['https://www.shixiseng.com/*']})
+  const tab=await chrome.tabs.create({url:chrome.runtime.getURL('index.html#both'),active:false})
+  const key='launchAll:'+tab.id
+  await chrome.storage.session.set({[key]:{time,cfg,cap,channels,sxAllowed,direct:true},biLaunchStatus:{time,tabId:tab.id,text:'等待工作台接收'}})
+  await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})
+  return {ok:true}
+ }).then(reply,e=>reply({error:e.message}))
+ return true
+})
+
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.type!=='BI_BOSS_SEND_IMAGE'||s.id!==chrome.runtime.id||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
+ navigator.locks.request('bi-boss-img-send',async()=>{
+  const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
+  if(!cfg?.enabled||!cfg?.dataUrl)return {ok:false,skipped:true}
+  if(cfg.highOnly!==false&&Number(m.score||0)<80)return {ok:false,skipped:true}
+  let tab=null
+  try{
+   tab=await chrome.tabs.create({url:'https://www.zhipin.com/web/geek/chat',active:false})
+   const deadline=Date.now()+18000
+   while(Date.now()<deadline){
+    const info=await chrome.tabs.get(tab.id).catch(()=>null)
+    if(!info)return {ok:false,reason:'聊天页已关闭'}
+    if(info.status==='complete')break
+    await new Promise(r=>setTimeout(r,350))
+   }
+   await new Promise(r=>setTimeout(r,1500))
+   const [{result}={}]=(await chrome.scripting.executeScript({
+    target:{tabId:tab.id},
+    args:[{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl)}],
+    func:async(payload)=>{
+     const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+     const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+     const wantCo=norm(payload.company),wantTitle=norm(payload.title)
+     let items=[]
+     for(let i=0;i<16;i++){
+      items=[...document.querySelectorAll('.geek-item,.friend-content,.user-list li,[role="listitem"]')].filter(e=>e.getClientRects().length)
+      if(items.length)break
+      await sleep(400)
+     }
+     if(!items.length)return {ok:false,reason:'未加载到聊天列表'}
+     const hit=items.find(e=>{const t=norm(e.innerText);return (wantCo&&t.includes(wantCo))||(wantTitle&&t.includes(wantTitle))})||items[0]
+     hit.click()
+     await sleep(900)
+     const bodyTxt=document.body.innerText||''
+     if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
+     if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
+     const findInput=()=>[...document.querySelectorAll('input[type="file"]')].find(el=>{
+      const acc=(el.getAttribute('accept')||'').toLowerCase()
+      return acc.includes('image')||acc.includes('png')||acc.includes('jpg')||el.closest('[class*="img"],[class*="pic"],[class*="chat"],[class*="tool"]')
+     })||document.querySelector('input[type="file"]')
+     let input=findInput()
+     if(!input){
+      const icon=[...document.querySelectorAll('.btn-sendimg,[class*="icon-image"],[class*="send-img"],[title*="图片"],[aria-label*="图片"]')].find(e=>e.getClientRects().length)
+      if(icon){icon.click();await sleep(400);input=findInput()}
+     }
+     if(!input)return {ok:false,reason:'未找到聊天发图控件（可能需对方先回复）'}
+     const parts=payload.dataUrl.split(','),bin=atob(parts[1]||'')
+     const bytes=new Uint8Array(bin.length)
+     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+     const file=new File([bytes],payload.name,{type:payload.type})
+     const dt=new DataTransfer()
+     dt.items.add(file)
+     input.files=dt.files
+     input.dispatchEvent(new Event('input',{bubbles:true}))
+     input.dispatchEvent(new Event('change',{bubbles:true}))
+     await sleep(1200)
+     const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|发送|确定)$/.test((e.innerText||'').trim()))
+     if(confirmBtn){confirmBtn.click();await sleep(900)}
+     const after=document.body.innerText||''
+     if(/对方回复后|回复后才可|发送失败|不支持发送图片/.test(after))return {ok:false,reason:'未回复前发图被平台拦截，已跳过'}
+     await sleep(1200)
+     return {ok:true}
+    }
+   }))||[]
+   return result||{ok:false,reason:'发图脚本无返回'}
+  }catch(e){
+   return {ok:false,reason:e?.message||'发图异常'}
+  }finally{
+   if(tab?.id)await chrome.tabs.remove(tab.id).catch(()=>{})
+  }
+ }).then(reply,e=>reply({ok:false,reason:e?.message||'发图异常'}))
  return true
 })

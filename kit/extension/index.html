@@ -1,34 +1,100 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="stylesheet" href="unified.css"><title>求职工作台</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><link rel="stylesheet" href="unified.css"><link rel="stylesheet" href="/feedback.css"><link rel="icon" href="/icons/icon-32.png"><title>BossIntern · 多平台5秒海投助手</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#152c3c;font:14px/1.6 "Microsoft YaHei",sans-serif}header{background:#102d39;color:white;padding:23px 5%;display:flex;align-items:center;gap:16px}h1{font-size:22px;margin:0 auto 0 0}main{display:grid;grid-template-columns:308px 1fr;gap:20px;width:92%;max-width:1380px;margin:24px auto}section,aside{background:white;border:1px solid #dfe6ec;border-radius:14px;padding:20px;min-width:0}aside{align-self:start}b,summary{font-weight:650}summary{cursor:pointer;padding:11px 0}details{border-top:1px solid #e1e9ef;margin-top:14px}input,textarea,button,select{font:inherit;border-radius:7px;border:1px solid #cad7df;padding:8px;max-width:100%}input:not([type=checkbox]),textarea,select{display:block;width:100%;margin:5px 0 10px}textarea{resize:vertical}button{cursor:pointer;background:white;color:#134953;padding:8px 13px;font-weight:600}button:hover{background:#dfeeea}button:disabled{opacity:.5;cursor:wait}.go{background:#00796d;color:white;border-color:transparent}.go:hover{background:#005c53}small,#status{color:#566d7c;display:block;white-space:pre-line}#status{background:#eef5f6;padding:12px;margin:15px 0;border-radius:8px;overflow-wrap:anywhere}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.row>*{flex:1}.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}article{display:grid;grid-template-columns:auto 1fr auto;gap:15px;align-items:center;border-top:1px solid #e4ebef;padding:16px 0}article b{font-size:16px}article div{overflow-wrap:anywhere}em{font-style:normal;color:#00796d}h2{font-size:18px;margin:0 0 12px}a{color:#00796d}label{display:block;margin-top:8px}input[type=checkbox]{accent-color:#00796d}#count{margin-right:auto}#results{margin-top:12px}@media(max-width:820px){main{display:block}aside{margin-bottom:14px}header{flex-wrap:wrap}}
 </style>
-<header><h1>求职工作台 <small>通用版 1.1</small></h1><button id="heroQuickLaunch" class="hero-cta" type="button">⚡ 一键同时投递</button><button id="fill">通用网申填表</button></header>
-<div id="homeIntro"><h2>选择投递渠道</h2><p>一键自动搜寻新岗、过滤技术栈黑名单并严防重复投递。</p></div>
+<link rel="stylesheet" href="/studio.css"><header><h1>求职工作台 <small>多平台5秒海投助手 1.8.8</small></h1><button id="heroQuickLaunch" class="hero-cta" type="button">⚡ 一键同时投递</button><button id="fill">通用网申填表</button><div class="help-links">
+  <a class="ai-prompter" href="https://github.com/onelastxuan/ai-teleprompter" target="_blank" rel="noopener noreferrer" title="在新标签页打开Boss Intern 提词器下载与源码">Boss Intern 提词器</a>
+  <button type="button" class="guide-open" popovertarget="quick-guide">使用说明</button>
+  <button type="button" id="biUpdate">↻ 检查更新</button>
+  <link rel="stylesheet" href="/update.css"><script defer src="/update.js"></script>
+<details class="qq-feedback">
+  <summary>反馈 QQ 群</summary>
+  <div class="qq-box">
+    <strong>24威海小登群</strong>
+    <div>群号 <span>738292297</span> <button type="button">复制群号</button></div>
+    <div class="qq-art"><img src="/feedback.png" loading="lazy" alt="用 QQ 扫码加入 24威海小登群"></div>
+    <div role="status">用 QQ 扫码或搜索群号加入</div>
+  </div>
+</details>
+  <button type="button" class="guide-open share-open" popovertarget="sharePanel">分享我们</button>
+</div>
+<div class="setup-help" role="group" aria-label="让 AI 帮我配置">
+  <button type="button" id="copySetup" aria-describedby="setupResult"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 2c1.4 6.4 2.6 7.6 9 9-6.4 1.4-7.6 2.6-9 9-1.4-6.4-2.6-7.6-9-9 6.4-1.4 7.6-2.6 9-9Zm9-2 1.2 3.8L24 5l-3.8 1.2L19 10l-1.2-3.8L14 5l3.8-1.2Zm0 15 1.2 3.3L23.5 19l-3.3 1.2L19 24l-1.2-3.8L14 19l3.8-.7Z"/></svg>一键复制 AI 配置指令</button>
+  <button id="quickApi" aria-haspopup="dialog" aria-controls="ncDialog" type="button" title="进阶功能 · 配置一次，工作台共用">一键配置 API</button>
+  <span id="setupResult" role="status"></span>
+  <details id="setupDetails"><summary>查看指令</summary>
+      <textarea id="setupText" readonly rows="7" aria-label="给 AI 的配置指令">请通过电脑操作帮我配置 BossIntern 求职插件。只做设置和预览，不发起沟通、不投递、不发信、不分享。请先检查已安装的扩展和现有设置，保留投递历史，避免重复安装。
+一次问清还缺的选项：实习或全职、目标岗位、城市顺序、想用的渠道和简历文件。不需要的功能就跳过。先用本地筛选，不要求配置 AI 或邮箱。
+在插件顶部选求职类型，打开工作台。使用 BOSS 时设置城市、搜索词、岗位关键词、排除词和沟通上限，未经我同意不要提高已有上限。使用外企或邮件时，在「简历与设置」中只导入我指定的 PDF，核对联系方式。牛客使用站内默认简历。
+如我选择模型或邮箱，请帮我核对服务地址、模型或 SMTP 设置。Windows 邮件组件可使用发行包内的 setup.cmd。登录、验证、密钥和邮箱授权码都由我在本机直接输入，别让我发到聊天里。经我确认再测试模型连接，不要向模型或招聘网站上传我的简历。
+最后在 BOSS 职位页用插件的「仅预览筛选结果」，或在外企页仅查新。不要点快速申请、沟通、发送或任何投递按钮。告诉我已配置项、预览结果和需要我接手的步骤。无法访问扩展时请说明卡在哪里，不要猜测成功。</textarea>
+    </details>
+  </div>
+<div id="quick-guide" popover="auto" role="dialog" aria-labelledby="guide-title">
+  <div class="guide-top"><strong id="guide-title">使用说明</strong><button type="button" popovertarget="quick-guide" popovertargetaction="hide" aria-label="关闭使用说明">关闭</button></div>
+
+  <p>实习模式支持 BOSS 直聘、牛客和实习僧。首次使用请先到各渠道设置条件。基础筛选无需 API。</p>
+  <dl>
+    <dt>简历与 AI</dt>
+    <dd>在「简历与设置」选方向，导入 PDF 并核对联系方式。想用 AI 时，导入接口配置，点「测试连接」再分析简历。</dd>
+    <dt>BOSS 直聘</dt>
+    <dd>登录后选城市、填关键词和上限，点「按城市顺序自动沟通」。使用默认招呼，不附 PDF。</dd>
+    <dt>外企投递</dt>
+    <dd>点「一键查新」，勾选 Greenhouse 或 Lever 岗位，核对简历，点「批量自动投递已选」。</dd>
+    <dt>通用网申填表</dt><dd>打开企业网申表，在工作台选择「通用网申填表」，核对目标页和简历方向。国内站点首次需启用。提取并保存档案，按需勾选上传 PDF，填好后到官网核对提交。</dd>
+    <dt>牛客实习</dt>
+    <dd>登录牛客，核对站内默认简历。在「牛客投递」点「刷新待投清单」，勾选站内岗位，点「牛客批量投递」。</dd>
+    <dt>三平台联动</dt><dd>先登录要用的平台，核对牛客和实习僧的站内简历。实习模式可单选或多选，点击投递会实际沟通或提交申请。各渠道独立执行，请保持工作台打开。</dd>
+    <dt>邮箱投递</dt>
+    <dd>在「邮箱投递」核对简历，每行填一个邮箱和岗位。可导出草稿。Windows 用户运行 setup.cmd 配置邮箱后可批量发送。</dd>
+    <dt>求职方案与投递记录</dt>
+    <dd>选好筛选条件后保存为方案。到「投递记录」更新进度、准备面试，下载的 context.txt 放在提词器程序旁，再开始新会话。</dd>
+  </dl>
+  <small>勾选免预览后，点「一键发送」会直接发信。投递结果不明确时，先核实再重试。</small>
+</div>
+<script src="/feedback.js"></script>
+</header>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:10px 15px;background:#fff"><a style="color:#1671ce;font-size:13px;font-weight:600" href="https://onelastxuan.github.io/boss-intern-assistant/" target="_blank" rel="noopener noreferrer">网页版 ↗</a><a style="color:#1671ce;font-size:13px;font-weight:600" href="https://github.com/onelastxuan/boss-intern-assistant/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 最新版 ↗</a><button id="openFastSearch" type="button" style="background:#0066cc;color:white;border:0;border-radius:18px;padding:7px 14px;cursor:pointer">三站搜实习</button><small id="fastSearchInfo" role="status" style="color:#46566b">只打开三站列表，不投递</small></div><script defer src="/open-search.js"></script><section id="sharePanel" popover="auto" aria-labelledby="shareTitle">
+  <div class="guide-top"><strong id="shareTitle">分享我们，让更多人轻松实习</strong><button popovertarget="sharePanel" popovertargetaction="hide">关闭</button></div>
+  <button id="shareLink">复制 GitHub 链接</button>
+  <div class="tools" id="shareTabs" aria-label="选择分享平台">
+    <button data-social="red">小红书</button><button data-social="chat">微信 / QQ</button><button data-social="weibo">微博</button>
+  </div>
+  <textarea id="shareDraft" rows="9" aria-label="可编辑的分享文案"></textarea>
+  <small id="shareHint" role="status"></small>
+  <div class="tools"><button class="go" id="shareGo"></button><button id="shareCopy">只复制文案</button><button id="shareNext">换一版</button></div>
+</section>
+<script src="/share.js"></script>
+<script src="/role.js"></script>
+<div id="homeIntro"><h2>选择投递渠道</h2><p>先登录所选平台，在下方核对各渠道条件。点击投递会实际发起沟通或提交简历。</p></div>
 <section id="homeHeroLaunch" aria-label="一键同时投递">
   <div class="hero-copy">
-    <span class="hero-badge">主力模式 · BOSS + 牛客</span>
-    <h3>BOSS 直聘 + 牛客 · 主力一键自动投递</h3>
-    <p>主力投递聚焦 BOSS 直聘与牛客实习岗位，自动过滤未融资/外包野鸡公司与技术栈黑名单；外企作为独立实验性按钮按需启动。</p>
+    <span class="hero-badge"><span class="internOnly">实习 · 三平台联动</span><span class="fullLabel">全职 · BOSS 直聘</span></span>
+    <h3><span class="internOnly">BOSS 直聘、牛客、实习僧</span><span class="fullLabel">按城市筛选全职岗位</span></h3>
+    <p><span class="internOnly">可单选或多选。各平台独立运行，一个暂停，其他继续。</span><span class="fullLabel">沿用 BOSS 的城市和岗位设置。</span></p>
     <div id="homeChannelPicker" class="home-channel-picker" role="group" aria-label="选择首页主力投递渠道">
       <label><input type="checkbox" id="homePickBoss" checked> BOSS 直聘</label>
-      <label class="internOnly"><input type="checkbox" id="homePickNC"> 牛客</label>
+      <label class="internOnly"><input type="checkbox" id="homePickNC"> 牛客</label><label class="internOnly"><input type="checkbox" id="homePickSX"> 实习僧</label>
     </div>
   </div>
-  <div class="hero-actions">
-    <button id="homeLaunchAll" class="hero-cta-lg" type="button">⚡ 一键投递（BOSS）</button>
+  <aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，建议手动补发一张清晰的单页简历。先遮住手机号、微信、邮箱和二维码。插件不会自动附图。<br>牛客、实习僧使用站内简历。</aside><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details><div class="hero-actions">
+    
+<button id="homeLaunchAll" class="hero-cta-lg" type="button">⚡ 一键投递（BOSS）</button>
     <button id="homeLaunchForeign" class="hero-cta-sub" type="button">🌐 外企一键投递（实验性）</button>
   </div>
 </section>
 <nav id="modes" aria-label="工作台导航">
 <button data-mode="home">‹ 首页</button>
-<button data-mode="boss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-8l-5 3v-3a3 3 0 0 1-2-3V8a3 3 0 0 1 3-3Z"/><path d="M8 10h8m-8 4h5"/></svg><span>BOSS 直聘</span><small id="hint-boss">主力 · 按城市/全国自动沟通</small></button>
-<button data-mode="nc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg><span>牛客投递</span><small id="hint-nc">主力 · 每批20个自动投并关页</small></button>
-<button data-mode="both"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m4 4-4 4M3 17h17l-4-4m4 4-4 4"/></svg><span>同时投递</span><small id="hint-both">BOSS + 牛客组合启动</small></button>
+<button data-mode="boss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-8l-5 3v-3a3 3 0 0 1-2-3V8a3 3 0 0 1 3-3Z"/><path d="M8 10h8m-8 4h5"/></svg><span>BOSS 直聘</span><small id="hint-boss">设置城市、关键词与沟通上限</small></button>
+<button data-mode="nc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 18-7-7 18-3-8-8-3Zm8 3L21 3"/></svg><span>牛客投递</span><small id="hint-nc">筛选公司与岗位 · 站内简历</small></button>
+<button data-mode="sx"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg><span>实习僧投递</span><small>复用筛选条件 · 站内简历</small></button>
+<button data-mode="mail"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m3 6 9 7 9-7"/></svg><span>邮箱工作台</span><small id="hint-mail">自动找邮箱、去重、批量发送</small></button>
+<button data-mode="both"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h17l-4-4m4 4-4 4M3 17h17l-4-4m4 4-4 4"/></svg><span>同时投递</span><small id="hint-both">BOSS、牛客、实习僧自由组合</small></button>
 <button data-mode="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v5l3 2"/></svg><span>投递记录</span><small id="hint-records">查看进度，准备面试</small></button>
 <button data-mode="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H5V3Zm8 0v6h5M9 13h6m-6 4h4"/></svg><span>简历与设置</span><small id="hint-settings">导入 PDF、配置 AI 和邮件</small></button>
 <button data-mode="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg><span>外企投递（实验性）</span><small id="hint-jobs">实验功能 · 欧美 ATS 探索</small></button>
 </nav>
-<div id="homeTools"><button id="homeFill">已有企业申请页？ <b>打开网申填表 ›</b></button></div>
+<div id="homeTools"><details id="usageFeedback"><summary>帮助改进 · 自愿反馈</summary><label><input type="checkbox" id="usageOpt"> 在本机统计使用天数和首次确认，取消即清除</label><p id="usageText"></p><button id="usageCopy" type="button">复制摘要，自己发到反馈群</button></details><button id="homeFill">已有企业申请页？ <b>打开网申填表 ›</b></button></div>
 <dialog id="applyBox">
 <form method="dialog" class="tools"><h2>通用网申填表</h2><button>关闭</button></form>
 <small>先打开企业网申表。已有内容不会覆盖，填完后请在官网核对提交。</small>
@@ -46,16 +112,25 @@
 <label><input id="atsAttach" type="checkbox"> 同时上传所选 PDF（网站可能立即接收）</label>
 <output id="atsNote" role="status"></output><button class="go" id="atsGo">填写空白项</button>
 </dialog>
+<section id="sxWeb"><h2>实习僧投递</h2><p>一键投递直接复用牛客或 BOSS 的筛选配置，使用站内简历提交，无需 AI。下方输入框用于手动读取。只想看岗位可点「读取并筛选」。英文乱码岗位会在提交前核对详情标题。自动向后翻页，累计读取 100 个不同岗位或到末页停止。手动勾选时只投所选岗位，整批确认一次，逐个打开岗位页，每岗处理后随机等待 15–25 秒，翻页间隔 3–6 秒，遇到选择简历、验证或不明确的回执时暂停。请保持工作台打开。</p><div class="tools"><button id="sxOpen">打开实习僧</button><button id="sxRead" class="go">读取并筛选</button></div><div class="sxFilters"><label>企业筛选<select id="sxQuality" aria-label="实习僧企业筛选"><option value="select">精选</option><option value="balanced" selected>均衡</option><option value="wide">广投</option></select></label><label>职位关键词<input id="sxWord" placeholder="例如 产品"></label><label>城市（留空为全国）<input id="sxCity" placeholder="例如 北京"></label></div><div class="tools"><label><input type="checkbox" id="sxAll"> 全选可投岗位</label><button id="sxBatch" class="go">一键筛选并投递（最多 50 岗）</button><button id="sxStop" disabled>停止后续投递</button></div><aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>实习僧</b> · 请先核对站内简历。投递时插件不会另发简历图片。</aside><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
+<small id="sxHint"></small><output id="sxNote" aria-live="polite"></output><div id="sxResults"></div><small>共用<a href="#nc">牛客投递中的投递偏好与屏蔽词</a>，无需商户 API。</small></section>
 <section id="ncPanel">
 <h2>牛客实习</h2>
 <p id="ncFull">当前仅支持实习，请在上方切换到「实习」。</p>
 <div class="internOnly">
-<p>使用牛客默认简历。优先读取已打开的实习广场，未打开时读取首页。</p>
-<div class="tools"><button id="ncRead" class="go">读取牛客岗位</button><button id="ncLogin">打开牛客实习广场</button><button id="ncExportLog" type="button">导出诊断日志</button><button id="ncCopyLog" type="button">复制日志</button><button id="ncClearLog" type="button">清空日志</button></div>
-<div class="row"><label>职位或公司<input id="ncKeyword" type="search" placeholder="例如 数据分析"></label><label>城市<input id="ncCity" type="search" placeholder="例如 北京"></label></div>
-<div class="tools"><label><input type="checkbox" id="ncFilterJunk" checked> 仅看已融资 / 不需要融资 / 上市企业（屏蔽未融资及外包/野鸡公司）</label><label><input type="checkbox" id="ncFamousOnly"> 仅看大厂 / AI 独角兽 / 知名量化与科技公司</label></div>
-<div class="tools" id="ncActions"><label id="ncMaster"><input type="checkbox" id="ncAll"> 全选</label><b id="ncCount"></b><button id="ncSelect">全选当前结果</button><button id="ncOpenStep" class="go" type="button">⚡ 开一批20个并自动点投递（5–8秒/个）</button><button id="ncResetOpened" type="button">重置已开批次</button><button id="ncRun">旧版严格自动投递</button><button id="ncStop" disabled>停止后续投递</button></div>
-<small>推荐主按钮：每次最多处理 20 个，每 5–8 秒新开一页并顺手自动点击投递，确认投递成功后自动关闭标签页（未自动点成则留页待手点）；下次再点自动换下一批 20 个。</small>
+<p>使用牛客默认简历。刷新或换批会翻页至筛出至少 100 个未投岗位，保留最后一整页。到达末页时按实际数量展示。换批跳过本轮看过的岗位，保留已投与待核实记录。</p>
+<div class="tools"><button id="ncRead" class="go">刷新待投清单</button><button id="ncNext" type="button">换下一批（100+ 岗）</button><button id="ncLogin">打开牛客实习广场</button><button id="ncExportLog" type="button">导出诊断日志</button><button id="ncCopyLog" type="button">复制日志</button><button id="ncClearLog" type="button">清空日志</button></div>
+<div class="row"><label>职位或公司<input id="ncKeyword" type="search" placeholder="输入职位或公司"></label><label>城市<input id="ncCity" type="search" placeholder="例如 北京"></label></div>
+<details style="margin:12px 0"><summary>投递偏好 · 优先公司与岗位筛选</summary>
+<div class="row"><label>优先公司（按顺序）<input id="ncPrefer" placeholder="留空不排序"></label><label>屏蔽公司<input id="ncAvoid"></label></div>
+<div class="row"><label>职位至少含一项<input id="ncRoles" placeholder="例如 财务、审计、会计"></label><label>排除职位<input id="ncReject"></label></div>
+<small>用顿号或逗号分隔，自动保存在本机。留空不限。排除优先，优先公司仅调整顺序，仍需符合当前档位。</small></details>
+<div class="tools"><label>企业筛选 <select id="ncQuality"><option value="select">精选 · S/A</option><option value="balanced" selected>均衡 · S/A/B</option><option value="wide">广投 · S/A/B/C</option></select></label><button id="ncSetup" type="button" style="color:#0066cc">AI 服务设置 · 拖入即测试并启用</button><label><input id="ncAI" type="checkbox"> AI 辅助筛选</label><small id="ncService" role="status"></small></div>
+<small>精选看头部平台和知名企业，均衡增加成长型团队。资料不足或传统行业仅广投可见。各档均排除中介、外包和明显销售岗。切换后刷新可重新查找。</small>
+<small>开启 AI 后，刷新或自动搜寻会把公司、行业、规模、融资和岗位名发至所选接口，可能产生费用。</small><div id="ncImportNotice" role="status"></div><small id="ncStats"></small>
+<aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>牛客</b> · 请先核对站内默认简历。投递时插件不会另发简历图片。</aside><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
+<div class="tools" id="ncActions"><label id="ncMaster"><input type="checkbox" id="ncAll"> 全选</label><b id="ncCount"></b><button id="ncSelect">全选当前结果</button><button id="ncOpenStep" class="go" type="button">投递这一批（最多 50 岗）</button><button id="ncResetOpened" type="button">重看已开未投</button><button id="ncRun">投递勾选岗位（严格核对）</button><button id="ncStop" disabled>停止后续投递</button></div>
+<small>每次最多投 50 岗。优先按清单顺序投勾选的岗位，未勾选时快捷按钮投前 50 岗。每次间隔 15–25 秒。未确认成功的页面留待核实。刷新和换批只更新清单，不会发送申请。</small>
 <output id="ncNote" role="status"></output>
 <details id="ncLogBox"><summary>牛客诊断日志</summary><pre id="ncLogView" style="max-height:240px;overflow:auto;background:#f4f7f8;padding:10px;border-radius:8px;font-size:12px;white-space:pre-wrap;margin:6px 0 0"></pre></details>
 <div id="ncRows"></div>
@@ -70,11 +145,12 @@
 <textarea id="prepText" rows="14" aria-label="面试材料"></textarea><button id="downloadPrep" class="go">下载 context.txt</button>
 <p>把文件放到 Boss Intern 提词器的程序旁，再开始新会话。已有同名文件请先备份。提词器会将材料发送给你选择的服务。</p></dialog>
 <div id="queueBar"><h2>⚡ 一键同时投递</h2>
-<div class="tools" id="joinChannels"><label><input type="checkbox" id="withBoss" checked> BOSS 直聘</label><label class="internOnly"><input type="checkbox" id="withNC"> 牛客 <span id="joinNC"></span></label><label hidden><input type="checkbox" id="withJobs"> 外企（实验性） <span id="joinJobs"></span></label></div>
-<label id="autoDirectLabel"><input type="checkbox" id="autoDirect" checked> 自动搜寻并筛选牛客新岗，去重后免弹窗直接启动</label>
-<div><b id="bossProgress">BOSS · 未启动</b><br><span id="ncProgress">牛客 · 自动搜寻待启动</span><br><span id="jobsProgress">外企（实验性） · 按需独立启动</span></div>
-<div class="tools"><button id="runBoth" class="hero-cta-lg">⚡ 一键投递（BOSS）</button> <button id="runForeignOnly" type="button">🌐 外企一键投递（实验性）</button> <button id="stopBoth">停止全部</button></div>
-<small id="bothNote" role="status">无需手动选岗：点击即自动搜寻牛客和外企新岗，过滤技术栈黑名单和历史已投记录，并与 BOSS 同时自动投递。运行期间保持工作台打开。</small>
+<div class="tools" id="joinChannels"><label><input type="checkbox" id="withBoss" checked> BOSS 直聘</label><label class="internOnly"><input type="checkbox" id="withNC"> 牛客 <span id="joinNC"></span></label><label class="internOnly"><input type="checkbox" id="withSX"> 实习僧 <span id="joinSX"></span></label><label hidden><input type="checkbox" id="withJobs"> 外企（实验性） <span id="joinJobs"></span></label></div>
+<label id="autoDirectLabel"><input type="checkbox" id="autoDirect" checked> 各渠道独立搜索，筛好即投，互不等待。进度同步到各投递页。实习僧优先用勾选清单，未勾选时直接复用牛客或 BOSS 的筛选配置，最多 50 岗</label>
+<div><b id="bossProgress">BOSS · 未启动</b><br><span id="ncProgress">牛客 · 自动搜寻待启动</span><br><span class="internOnly" id="sxProgress">实习僧 · 未启动</span><br><span id="jobsProgress">外企（实验性） · 按需独立启动</span></div>
+<aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，建议手动补发一张清晰的单页简历。先遮住手机号、微信、邮箱和二维码。插件不会自动附图。<br>牛客、实习僧使用站内简历。</aside><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
+<div class="tools"><button id="runBoth" class="hero-cta-lg">⚡ 一键投递（BOSS）</button>  <button id="runForeignOnly" type="button">🌐 外企一键投递（实验性）</button> <button id="stopBoth">停止联合投递</button></div>
+<small id="bothNote" role="status"><a href="#sx">设置实习僧关键词和城市</a> · 组合启动仅运行勾选的渠道。邮箱和外企可独立打开，切换页面时请保留工作台标签页。</small>
 </div>
 <div id="bossPanel"><iframe src="src/popup/popup.html" title="BOSS 直聘筛选及城市队列" id="bossFrame"></iframe></div>
 <style>
@@ -85,31 +161,31 @@
 <button id="probe">检测招聘源</button><span id="networkState" role="status"></span></div>
 <div id="links"></div><small id="helpMode"></small>
 <script src="edition.js"></script><script src="channels.js"></script>
-<details id="profileBlock" open><summary>导入简历</summary>
-<select id="slotType"><option value="data">数据分析</option><option value="dev">开发</option><option value="product">产品</option></select>
+<div class="mailOnly"><div class="mailMetrics"><span><b id="mailCount">0</b>待投地址</span><span><b id="mailDup">0</b>名单重复</span><span><b id="mailPrior">0</b>已发或待核实</span><span id="mailFile"></span></div><button id="mailCheck">检查发件账户</button> <small id="mailState" role="status">仅检查邮件组件，不发送邮件。</small></div><details id="profileBlock" open><summary>导入简历</summary>
+<select id="slotType"><option value="" disabled selected>请选择或自定义简历方向</option><option value="data">数据分析</option><option value="dev">开发</option><option value="product">产品</option></select><details id="addDirectionBox"><summary>＋ 自定义简历方向</summary><input id="directionName" maxlength="32" placeholder="如 AI 产品运营、供应链"><button type="button" id="addDirection">添加并切换</button></details>
 <input id="resumePDF" type="file" accept=".pdf"><button id="readPdf">解析并保存 PDF</button>
 <small>单份简历可用于全部方向。核对下方姓名、电话和邮箱，英文名在外企页填写。扫描件需手填。下方摘要可编辑。</small>
 <button id="analyzeCV">AI 分析当前简历</button><button id="suggestWords">AI 推荐 BOSS 筛选词</button>
 <pre id="cvInsight" style="white-space:pre-wrap"></pre>
 <label>姓名<input id="full"></label><label>邮箱<input id="email" type="email"></label><label>电话<input id="phone"></label><textarea id="bio" rows="3" placeholder="面向招聘方的个人介绍，核对后再使用"></textarea>
 <button id="atsOpen">通用网申档案</button><button id="useBoss">保存 BOSS 话术草稿</button><button id="openBoss">打开 BOSS 职位页</button><small>在职位页点击扩展图标启动沟通，批量沟通使用平台默认招呼，不自动发送话术草稿或 PDF。</small></details>
-<details id="apiBlock"><summary>模型 API · 可选</summary>
-<input type="file" id="configImport" accept=".json,.env,.txt" hidden><button id="chooseApi">导入 API 配置</button>
-<button id="forgetApi">清除会话密钥</button><small>支持 JSON、.env 或 TXT。仅导入一个服务。确认地址后再点测试连接，密钥仅保存在当前浏览器会话。</small>
+<details id="apiBlock"><summary>全局 AI 服务 · 牛客、外企、简历与邮件</summary><div id="sharedConfig">
+<input type="file" id="configImport" accept=".json,.env,.txt" hidden><button id="chooseApi">拖入 API 配置文件或点击选择</button>
+<button id="forgetApi">清除会话密钥</button><small>支持 JSON、.env 或 TXT。仅导入一个服务。拖入后将自动测试文件中的接口，成功后保存并开启牛客 AI 筛选。仅拖入可信配置，密钥仅本次会话有效。</small>
 <div id="importStatus" role="status"></div>
 <select id="provider"><option>DeepSeek</option><option>千问</option><option>自定义兼容接口</option></select>
 <input id="apiRoot" size="45" placeholder="API 根地址，含 /v1"><input id="modelName" placeholder="模型 ID"><input type="password" autocomplete="off" id="apiSecret" placeholder="密钥仅本次浏览器会话">
-<textarea id="goal" rows="2" placeholder="学历、毕业时间、岗位方向和城市等筛选条件"></textarea>
+</div><textarea id="goal" rows="2" placeholder="学历、毕业时间、岗位方向和城市等筛选条件"></textarea>
 <button id="pingAI">测试连接</button><button id="selectAI">AI 筛选并评分</button><small>评分依据条件、简介、公司、职位名称和城市，仅供初筛。会发送这些资料至所选模型。分析简历会发送提取的文字，写信发送简介和岗位名。选择结果可复核，点击下方批量投递才会提交。</small></details>
 <details id="mailBlock"><summary>邮箱整理与批量发送</summary>
-<textarea id="addresses" rows="4" placeholder="每行一个招聘邮箱和岗位，用空格隔开。也可粘贴含邮箱的文本"></textarea>
-<input id="subjectRole" placeholder="默认应聘岗位"><button id="aiMail">AI 分岗写信并预览</button><button id="draftMail">整理并预览</button><button id="exportMail">导出 EML 草稿</button><button id="sendMail">按预览逐封发送</button>
+<div id="mailInput"><div class="mailOnly"><strong>招聘邮箱与岗位</strong> <button id="mailImport">导入名单</button><input id="mailSource" type="file" multiple hidden accept=".txt,.md"><small id="mailImportInfo" role="status">本批共用所选 PDF，不同简历请分批发送。拖入 TXT / Markdown，或粘贴招聘内容。每行写一个邮箱和岗位，例如 hr@example.com 数据分析实习生。</small></div><small id="mailSaved" role="status"></small><textarea id="addresses" rows="4" placeholder="每行一个招聘邮箱和岗位，用空格隔开。也可粘贴含邮箱的文本"></textarea>
+<input id="subjectRole" placeholder="默认应聘岗位"></div><button id="aiMail">AI 分岗写信并预览</button><button id="draftMail">整理并预览</button><button id="exportMail">导出 EML 草稿</button><button id="sendMail">按预览逐封发送</button>
 <small>使用 SMTP 587 + STARTTLS，需要安装包中的邮件组件。每个地址最多一次，待核实记录也会拦截。免预览时每行一个邮箱，可在空格后写岗位名，使用上方所选方向的 PDF。</small>
 <fieldset><legend>免预览批量发送</legend>
 <label><input type="checkbox" id="directAI"> AI 分岗写信（默认使用本地模板）</label>
 <label><input type="checkbox" id="directOK" autocomplete="off"> 本批跳过预览和二次确认，点击即真实发信</label>
 <small id="directInfo"></small><button class="go" disabled id="directSend">一键发送</button> <button disabled id="cancelMail">停止后续发送</button></fieldset>
-<pre id="previewMail" style="white-space:pre-wrap"></pre></details><output id="hubMsg" role="status"></output></div>
+<output id="outboxNote" role="status"></output><small>发送只处理启动时的名单。关闭工作台后继续，退出浏览器后不自动重发。</small><pre id="previewMail" style="white-space:pre-wrap"></pre></details><output id="hubMsg" role="status"></output></div>
 <main><aside><h2>筛选条件</h2><small>仅显示符合当前求职类型和地点的岗位。关键词只检查职位名，留空不限。</small>
 <label>包含任一关键词（留空不限，非白名单制）<textarea id="inc" rows="2" placeholder="留空表示不限方向（推荐），仅靠下方黑名单排除不会的技术栈"></textarea></label>
 <label>职位名排除词 / 技术栈黑名单（命中则拦截，可自由增删）<textarea id="exc" rows="4">HR,招聘,销售,商务拓展,电话客服,猎头,地推,外包,Java,C++,C#,.NET,Rust,PHP,Ruby,Scala,Kotlin,Swift,iOS,Android,安卓,鸿蒙,Flutter,前端,Vue,React,Angular,嵌入式,单片机,FPGA,芯片,硬件,驱动,Unity,Unreal,客户端开发,运维,DBA</textarea></label>
@@ -137,9 +213,10 @@ https://cadence.wd1.myworkdayjobs.com/External_Careers</textarea></label>
 <div class="tools"><label><input type="checkbox" id="newOnly">仅看本轮新增及已勾选岗位</label><b id="counts"></b><button id="reset">放宽筛选</button></div>
 <small>查新从首页开始，继续获取会在牛客和 Workday 搜索页各向后翻最多 3 页，读完的企业不再重复请求。放宽筛选会清除关键词、排除词、公司和日薪限制，保留大陆岗位范围。</small>
 <div id="status"  role="status">点击一键筛选。首次会打开 Workday 的职位搜索页，不会提交申请。</div>
-<div class="tools"><b id="count">0 个岗位</b><button class="go" id="foreignOpenStep" type="button">⚡ 开一批20个并自动填表投递（5–8秒/个）</button><button id="foreignResetOpened" type="button">重置已开批次</button><button id="quick">一键筛选申请 · GH / Lever</button><button id="all">全选</button><button id="queue">按队列申请</button><button id="batchRun">旧版严格批量投递</button><button id="batchStop" disabled>停止后续投递</button><button id="clear">清空列表</button></div>
+<div class="tools"><b id="count">0 个岗位</b><button class="go" id="foreignOpenStep" type="button">⚡ 开一批20个并自动填表投递（15–25秒/个）</button><button id="foreignResetOpened" type="button">重置已开批次</button><button id="quick">一键筛选申请 · GH / Lever</button><button id="all">全选</button><button id="queue">按队列申请</button><button id="batchRun">旧版严格批量投递</button><button id="batchStop" disabled>停止后续投递</button><button id="clear">清空列表</button></div>
 <a class="internOnly" href="#nc">前往牛客投递 →</a>
 <details open><summary>Muse 岗位初筛 · 可选</summary><small>勾选岗位或使用当前筛选结果。仅复制公司、岗位、城市和序号。导入会替换勾选，不会直接投递。</small><button id="museExport">生成并复制筛选任务</button><textarea id="museData" aria-label="Muse 任务或返回 JSON" placeholder="粘贴 Muse 返回的 JSON"></textarea><button id="museImport">按回报勾选</button><div id="museStatus" role="status"></div></details><details open><summary>批量自动投递 · Greenhouse / Lever</summary><small>保持本页打开。只处理已选且有简历的岗位。遇到验证或缺项自动跳过，未收到官网回执不算成功。</small><div id="batchStatus" role="status"></div><div id="batchRows"></div></details><small>快速申请仅选当前筛选下能匹配英文简历的 Greenhouse 和 Lever 岗位，替换待申请队列。打开申请页会自动附简历，网站可能立即接收文件。请本人核对并提交。</small><small id="hint">申请页打开后请自行核对并提交，再回来标记已投。未确认不计为成功。</small><div id="results"></div></section></main>
-<script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="tracking.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="nowcoder.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="unified.js"></script><script src="apply-profile.js"></script><script src="workspace.js"></script></html>
+<dialog aria-label="全局 AI 服务" id="ncDialog" style="width:min(540px,90vw);border:none;border-radius:20px;padding:24px"><div class="tools"><strong>全局 AI 服务</strong><button id="ncClose">关闭</button></div><p>进阶功能 · 简历分析、BOSS 关键词、牛客筛选、外企评分、网申填答和邮件撰写共用此设置。基础投递无需 API。</p><section></section><button id="ncTest" class="go">测试并保存</button><output style="display:block;margin-top:12px" id="ncTestResult" role="status"></output></dialog><script src="api-dialog.js"></script><script src="md5.js"></script><script src="rules.js"></script><script src="sources.js"></script><script src="tracking.js"></script><script src="board.js"></script><script src="muse.js"></script><script src="src/shared/intern.js"></script><script src="nowcoder.js"></script><script src="batch.js"></script><script src="core.js"></script><script src="hub.js"></script><script src="api-import.js"></script><script src="mail-list.js"></script><script src="mail-desk.js"></script><script src="unified.js"></script><script src="apply-profile.js"></script><script src="src/popup/cities.js"></script><script src="sx-web.js"></script><script src="workspace.js"></script></html>
+
 
 

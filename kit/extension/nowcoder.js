@@ -14,13 +14,15 @@ function ncPage(job,submit,confirmDialog=false){
  const ret=state=>({state,diag})
  if(location.origin!=='https://www.nowcoder.com'||'nc:'+location.pathname!==job.id)return ret('职位地址变化')
  const text=document.body.innerText||''
+ if(/(?:主要负责|工作内容|岗位职责)[：:]*[电话]*销售邀约|(?:主要负责|工作内容|岗位职责)[：:]*(?:电话销售|陌生拜访|线下拉新|地推获客|电话邀约)/.test(clean(text)))return ret('跳过：岗位职责涉及销售或拉新')
  const cleanBody=clean(text)
  diag.hasChoiceText=/选择投递简历/.test(cleanBody)
- if(/安全验证|请完成验证|滑动验证|频繁操作|操作过于频繁|请先登录|登录后申请/.test(text))return ret('请登录或完成验证')
+ if(/安全验证|请完成验证|滑动验证|频繁操作|操作频繁|访问频繁|请求过于频繁|达到投递上限|操作过于频繁|请先登录|登录后申请/.test(text))return ret('请登录或完成验证')
  const wantTitle=stripTag(job.title),wantCo=stripTag(job.company).split('-')[0]
  const h1List=all('h1,h2,[class*="job-title"],[class*="position-name"]').map(e=>stripTag(e.innerText)).filter(Boolean)
  const titleOk=!wantTitle||h1List.some(h=>h.includes(wantTitle)||wantTitle.includes(h))||cleanBody.includes(wantTitle)
- const coOk=!wantCo||cleanBody.includes(wantCo)
+ const exactHeader=clean(document.title)===clean(job.title+'_'+job.company+'实习_牛客网')
+ const coOk=!wantCo||cleanBody.includes(wantCo)||exactHeader
  if(!titleOk||!coOk){
   diag.h1=h1List.slice(0,4)
   return ret('请核对职位和公司')
@@ -164,9 +166,11 @@ async function ncAttempt(j){
   const reserved=await navigator.locks.request('cross-submit',async()=>{
    const d=await Tracker.load()
    if(d[log]||d[receipt]||d.done?.includes(j.id)||Tracker.duplicate(Tracker.index(Tracker.records(d)),j))return false
+   if(!(await chrome.runtime.sendMessage({type:'BI_DAILY_SLOT',channel:'nc'}).catch(()=>false)))return 'limit'
    await chrome.storage.local.set({[log]:{...j,time:Date.now(),state:'牛客待核实'}})
    return true
   })
+  if(reserved==='limit'){ncStopRequested=true;return '本平台今日额度已满或计数不可用'}
   if(!reserved){await close();return '跳过已有记录'}
   if(ncStopRequested)return '已停止，请核对记录'
   const clickRes=await inspect(true).catch(()=>({state:'点击异常',diag:null}))
@@ -197,6 +201,7 @@ async function ncAttempt(j){
  await chrome.storage.local.set({[log]:{...j,time:Date.now()},[receipt]:Date.now()})
  done.add(j.id);selected.delete(j.id);ncPicked.delete(j.id);render()
  await close()
+ if(clicked)await chrome.runtime.sendMessage({type:'BI_CONFIRMED',channel:'nc',id:String(j.id)}).catch(()=>{})
  const out=clicked?'已确认':'跳过已投递（历史）'
  ncLog('attempt_done',{id:j.id,result:out})
  return out
@@ -215,7 +220,8 @@ function ncQuickClick(stage,expected){
  }
  const all=q=>[...document.querySelectorAll(q)].filter(shown)
  const body=clean(document.body.innerText||'')
- if(/安全验证|请完成验证|滑动验证|频繁操作|操作过于频繁|请先登录|登录后申请/.test(body))return '需验证或登录'
+ if(/(?:主要负责|工作内容|岗位职责)[：:]*(?:电话销售|陌生拜访|线下拉新|地推获客|电话邀约)/.test(body))return '跳过：岗位职责涉及销售或拉新'
+ if(/安全验证|请完成验证|滑动验证|频繁操作|操作频繁|访问频繁|请求过于频繁|达到投递上限|操作过于频繁|请先登录|登录后申请/.test(body))return '需验证或登录'
  const failRe=/未投递成功|未申请成功|投递失败|申请失败|未能投递|投递不成功|申请不成功/
  if(!failRe.test(body)&&/(?:投递成功|申请成功|简历已投递|申请已完成|已投递[·•\-]?等待招聘方处理|查看投递记录.{0,12}返回职位详情)/.test(body))return '已投递'
  if(stage==='check')return '未见回执'
@@ -263,7 +269,7 @@ action('ncOpenStep',()=>navigator.locks.request('mainland-batch',{ifAvailable:tr
  const picked=allAvail.filter(j=>ncPicked.has(j.id))
  const source=picked.length?picked:allAvail
  if(!source.length)return note.textContent='当前没有未开过的新牛客岗位，请点「刷新待投清单」'
- return runNCOpenStep(source.slice(0,20),source.length)
+ return runNCOpenStep(source.slice(0,50),source.length)
 }))
 async function runNCOpenStep(batch,totalAvail){
  const note=$('ncNote')
@@ -284,6 +290,7 @@ async function runNCOpenStep(batch,totalAvail){
    opened++
    ncOpenedIds.add(j.id);saveNCOpened()
    ncPicked.delete(j.id);drawNC()
+   if(!(await chrome.runtime.sendMessage({type:'BI_DAILY_SLOT',channel:'nc'}).catch(()=>false))){ncStopRequested=true;note.textContent='本平台今日额度已满或计数不可用';break}
    let clickState='已打开'
    const execStage=async stage=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:ncQuickClick,args:[stage,{id:j.id,title:j.title,company:j.company}]}).catch(()=>null))?.[0]?.result
    try{
@@ -326,6 +333,7 @@ async function runNCOpenStep(batch,totalAvail){
       }
       if(confirmed){
        clickState='已投递并自动关闭'
+       await chrome.runtime.sendMessage({type:'BI_CONFIRMED',channel:'nc',id:String(j.id)}).catch(()=>{})
        autoClicked++
        done.add(j.id)
        await chrome.storage.local.set({['log:'+j.id]:{...j,time:Date.now()},['receipt:'+j.id]:Date.now()}).catch(()=>{})
@@ -341,16 +349,16 @@ async function runNCOpenStep(batch,totalAvail){
     }
    }catch{}
    ncLog('step_opened',{idx:opened,batch:batch.length,id:j.id,company:j.company,title:j.title,clickState})
-   if(clickState.includes('需验证或登录'))break
+   if(/登录|验证|限流|频繁|上限|额度|已停止|权限/.test(clickState)){ncStopRequested=true;break}
    if(idx<batch.length-1&&!ncStopRequested){
-    const delay=5000+Math.floor(Math.random()*3001)
+    const delay=5000+Math.floor(Math.random()*4001)
     note.textContent='本批进度 '+opened+'/'+batch.length+'：'+label+'（'+clickState+'）\n剩余未开 '+Math.max(0,totalAvail-opened)+' 个 · 等待 '+(delay/1000).toFixed(1)+' 秒后自动开下一岗…'
     await sleep(delay)
    }
   }
   const rem=Math.max(0,totalAvail-opened)
   ncGuard=await loadAppliedGuard()
-  const summary='本批已完成：共开 '+opened+'/'+batch.length+' 个（顺手自动点成 '+autoClicked+' 个，其余留页可手点）。'+(rem?'再点一次按钮即自动换下一批（剩余 '+rem+' 个）。':'点击「换下一批」继续查找。')+(ncStopRequested?'（已手动停止）':'')
+  const summary='本批已完成：共开 '+opened+'/'+batch.length+' 个（顺手自动点成 '+autoClicked+' 个，其余留页可手点）。'+(rem?'再点一次按钮即自动换下一批（剩余 '+rem+' 个）。':'点击「换下一批」继续查找。')+(ncStopRequested?'（已停止，请核对保留页面）':'')
   ncLog('step_open_end',{opened,autoClicked,batch:batch.length,remaining:rem,stopped:ncStopRequested})
   note.textContent=summary
  }finally{ncRunning=false;drawNC();$('ncStop').disabled=true}
@@ -359,7 +367,7 @@ action('ncRun',()=>navigator.locks.request('mainland-batch',{ifAvailable:true},a
  const note=$('ncNote')
  if(!lock||scanning||busy||globalThis.jobMode!=='intern')return note.textContent='请等待当前任务结束并选择实习'
  ncGuard=await loadAppliedGuard();drawNC()
- const list=ncList().filter(j=>ncPicked.has(j.id)).slice(0,20)
+ const list=ncList().filter(j=>ncPicked.has(j.id)).slice(0,50)
  if(!list.length)return note.textContent='请先查新并勾选可站内申请的牛客实习岗位'
  if(!confirm('用牛客当前默认简历依次申请 '+list.length+' 个岗位？可能直接提交，不上传工作台 PDF。\n'+list.map(j=>j.company+' · '+j.title).join('\n')))return
  return runNCList(list)
@@ -368,23 +376,23 @@ async function runNCList(list){
  const note=$('ncNote')
  ncRunning=true;drawNC();ncStopRequested=false;$('ncRun').disabled=true;$('ncStop').disabled=false
  const lines=[]
- let confirmed=0,skipped=0,consecFault=0
+ let confirmed=0,skipped=0
  const sleep=async ms=>{for(let left=ms;left>0&&!ncStopRequested;left-=250)await new Promise(r=>setTimeout(r,Math.min(250,left)))}
  ncLog('batch_start',{count:list.length})
  try{
   for(let idx=0;idx<list.length;idx++){
    if(ncStopRequested)break
    const j=list[idx]
+   if(!ncCompanyOk(j)){skipped++;lines.push(j.company+' · '+j.title+' · 跳过企业筛选');continue}
    const label=j.company+' · '+j.title
    note.textContent=lines.concat('正在核对 '+label).join('\n')
    const result=await ncAttempt(j).catch(e=>{ncLog('attempt_error',{id:j.id,error:String(e?.message||e)});return '页面中断，请核实'})
-   if(result==='已确认'){confirmed++;consecFault=0}
-   else if(result.startsWith('跳过')){skipped++;consecFault=0}
-   else consecFault++
+   if(result==='已确认')confirmed++
+   else if(result.startsWith('跳过'))skipped++
    lines.push(label+' · '+result)
-   if(result.includes('请登录或完成验证')||consecFault>=5)break
+   if(ncStopRequested||/登录|验证|限流|频繁|上限|额度|已停止|权限/.test(result))break
    if(idx<list.length-1&&!ncStopRequested){
-    const delay=result==='已确认'?5000+Math.floor(Math.random()*3001):2200
+    const delay=5000+Math.floor(Math.random()*4001)
     ncLog('batch_wait',{delayMs:delay,next:list[idx+1]?.id})
     note.textContent=lines.concat('等待 '+(delay/1000).toFixed(1)+' 秒后继续下一个岗位…').join('\n')
     await sleep(delay)

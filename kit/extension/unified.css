@@ -8,7 +8,7 @@
 #bossPanel{max-width:868px;background:white;border-radius:12px;overflow:hidden}
 #bossFrame{width:100%;height:75vh;display:block;border:0}
 #hub #importStatus{color:#155e54;overflow-wrap:anywhere}
-body[data-view=boss] :is(#hub,main,#fill),body[data-view=settings] :is(main,#bossPanel,#fill,#channels,#networkState),body[data-view=jobs] #bossPanel,body:not([data-view=both]) #queueBar,body:not([data-view=settings]) #mailBlock{display:none}
+body[data-view=boss] :is(#hub,main,#fill),body[data-view=settings] :is(main,#bossPanel,#fill,#channels,#networkState),body[data-view=jobs] #bossPanel,body:not([data-view=both]) #queueBar,body:not([data-view=settings]):not([data-view=mail]) #mailBlock{display:none}
 body[data-view=both] #bossFrame{height:400px}
 body[data-view=both] #bossPanel{max-width:1360px}
 @media(max-width:800px){main{grid-template-columns:1fr}header{flex-wrap:wrap}}
@@ -52,3 +52,10 @@ body:not([data-view=nc]) #ncPanel,body[data-view=nc] :is(#hub,main,#bossPanel,#f
 #applyBox h2{margin:0 auto 0 0}
 #applyBox small,#atsNote,#atsFile{display:block;margin:12px 0;color:#31515b}
 #atsNote{background:#e6f5f1;padding:10px;border-radius:8px}
+
+#ncDialog::backdrop{background:rgba(0,0,0,.3)}
+#sharedConfig :is(select,input:not([hidden])){box-sizing:border-box;width:100%;margin:5px 0;padding:10px;border-radius:10px;border:1px solid #d2d2d7}
+#ncDialog small{display:block;margin:10px 0;color:#606067}
+#ncQuality{padding:7px 12px;border-radius:12px;background:#f5f5f7;color:#1d1d1f;border:none}
+
+#chooseApi,#ncSetup{border:1px dashed #83afe0;background:#f1f7ff;color:#0066cc}#chooseApi{display:block;width:100%;padding:18px;margin:12px 0}#chooseApi.apiHover,#ncSetup.apiHover{background:#dceeff;border-color:#0066cc;outline:3px solid #0071e329}

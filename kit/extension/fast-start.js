@@ -1,12 +1,36 @@
+
+const ncPrefs=(()=>{
+ const defaults={ncPrefer:'京东、滴滴',ncAvoid:'乐有家、樂有家、房产中介、房产经纪',ncRoles:'',ncReject:'房产销售、置业顾问、房产经纪、电话销售、保险销售、地推、外包、劳务派遣'}
+ const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·_-]/g,'')
+ const words=s=>s.split(/[,，、;；\n]+/).map(norm).filter(Boolean)
+ const read=k=>localStorage.getItem('ncRules_'+k)??defaults[k]
+ function policy(){
+  const [prefer,avoid,roles,reject]=Object.keys(defaults).map(k=>words(read(k)))
+  const has=(s,a)=>a.some(w=>s.includes(w))
+  function rank(j){
+   const co=norm(j.company)
+   if(/外包|派遣|劳务|人力资源|猎头|代理商/.test(co))return prefer.length
+   const i=prefer.findIndex(w=>w==='京东'?/京东(?!方)|^jd\.com/.test(co):w==='滴滴'?/滴滴|^didi(?:global|出行|$)/.test(co):co.includes(w))
+   return i<0?prefer.length:i
+  }
+  return {avoid,reject,roles,priority:j=>rank(j)<prefer.length,sort:rows=>rows.sort((a,b)=>rank(a)-rank(b)),
+   ok(j){
+    const co=norm(j.company),title=norm(j.title)
+    return !!co&&!!title&&!has(co,avoid)&&!has(title,avoid)&&!has(title,reject)&&(!roles.length||has(title,roles))
+   }}
+ }
+ return {defaults,policy,read}
+})()
 ;(()=>{
  const $=id=>document.getElementById(id),embedded=window.parent!==window
+ if(!embedded)document.body.classList.add('popupDock')
  const start=$('cityRun'),pause=$('cityPause'),solo=start.onclick
  const status=s=>$('fastSummary').textContent=s
  const picker=$('channelPicker'),foreignBtn=$('foreignQuickRun'),resumeBtn=$('resumeCurrentPage')
- const picks={boss:$('pickBoss'),nc:$('pickNC')}
+ const picks={boss:$('pickBoss'),nc:$('pickNC'),sx:$('pickSX')}
  function getChannels(){
-  if(embedded)return {boss:true,nc:false,jobs:false}
-  return {boss:!!picks.boss?.checked,nc:!!picks.nc?.checked,jobs:false}
+  if(embedded)return {boss:true,nc:false,sx:false,jobs:false}
+  return {boss:!!picks.boss?.checked,nc:globalThis.jobMode!=="full"&&!!picks.nc?.checked,sx:globalThis.jobMode!=="full"&&!!picks.sx?.checked,jobs:false}
  }
  function syncButton(){
   if(embedded){
@@ -19,36 +43,42 @@
   }
   const ch=getChannels(),names=[]
   if(ch.boss)names.push('BOSS')
-  if(ch.nc)names.push('牛客')
+  if(ch.nc)names.push('牛客');if(ch.sx)names.push('实习僧')
   if(!names.length){
    start.disabled=true
-   start.textContent='请至少选择 BOSS 或牛客'
+   start.textContent='请至少选择一个渠道'
   }else{
    start.disabled=false
    start.textContent=names.length===1&&ch.boss?'⚡ 开始 BOSS 自动投递':'⚡ 一键'+(names.length>1?'同时':'')+'投递（'+names.join('+')+'）'
   }
  }
  if(!embedded){
-  const defaults={boss:true,nc:false}
+  const defaults={boss:true,nc:false,sx:false}
   for(const [k,el] of Object.entries(picks)){
    if(!el)continue
-   const saved=localStorage.getItem('pickChannelV3_'+k)
+   const saved=localStorage.getItem('channelV4_'+k)??localStorage.getItem('pickChannelV3_'+k)
    el.checked=saved===null?defaults[k]:saved==='yes'
+   window.addEventListener('storage',e=>{if(e.key==='channelV4_'+k){el.checked=e.newValue==='yes';syncButton()}})
    el.onchange=()=>{
-    localStorage.setItem('pickChannelV3_'+k,el.checked?'yes':'no')
+    localStorage.setItem('channelV4_'+k,el.checked?'yes':'no')
     syncButton()
    }
   }
  }
  syncButton()
- async function openBoardAndLaunch(cfg,ch){
+ new MutationObserver(syncButton).observe(document.documentElement,{attributes:true,attributeFilter:["data-kind"]})
+ async function openBoardAndLaunch(cfg,ch,sxAllowed=true){
+  if(ch.nc||ch.sx){
+   const r=await chrome.runtime.sendMessage({type:'BI_START_SELECTED',channels:ch,cfg,cap:$('cityCap').value})
+   if(!r?.ok)throw Error(r?.error||'后台未响应，请重新加载扩展')
+   return
+  }
   const base=chrome.runtime.getURL('index.html')
-  const contexts=chrome.runtime.getContexts?await chrome.runtime.getContexts({contextTypes:['TAB']}):[]
+  const [contexts,current]=await Promise.all([chrome.runtime.getContexts?chrome.runtime.getContexts({contextTypes:['TAB']}):[],chrome.windows.getCurrent()])
   const boards=contexts.filter(c=>c.tabId>=0&&c.documentUrl?.split('#')[0]===base)
-  const current=await chrome.windows.getCurrent()
   const existing=boards.find(c=>c.windowId===current.id)
   const id=existing?.tabId??(await chrome.tabs.create({url:base+'#both',active:false})).id
-  await chrome.storage.session.set({['launchAll:'+id]:{time:Date.now(),cfg,cap:$('cityCap').value,channels:ch}})
+  await chrome.storage.session.set({['launchAll:'+id]:{time:Date.now(),cfg,cap:$('cityCap').value,channels:ch,sxAllowed}})
  }
  if(foreignBtn)foreignBtn.onclick=async()=>{
   try{
@@ -70,12 +100,17 @@
     return
    }
    if(url.startsWith('https://www.nowcoder.com/jobs/detail/')){
+    const {ncAllowedIds=[]}=await chrome.storage.session.get('ncAllowedIds')
+    if(!ncAllowedIds.includes('nc:'+new URL(url).pathname)){status('当前岗位不在筛选结果中，请先在牛客工作台刷新并核对');return}
     status('正在当前牛客页面执行自动投递…')
-    const clickNC=stage=>{
+    const clickNC=(stage,policy)=>{
      const clean=s=>String(s||'').normalize('NFKC').replace(/\s/g,'')
      const shown=e=>{if(!e||e.disabled||e.getAttribute('aria-disabled')==='true')return false;const r=e.getClientRects();if(!r.length)return false;const st=getComputedStyle(e);return st.visibility!=='hidden'&&st.display!=='none'&&parseFloat(st.opacity||'1')>0.05}
      const all=q=>[...document.querySelectorAll(q)].filter(shown)
      const body=clean(document.body.innerText||'')
+     const norm=s=>clean(s).toLowerCase().replace(/[·_-]/g,'')
+     const title=norm(all('h1,[class*="job-title"],[class*="position-name"]')[0]?.innerText)
+     if(policy.avoid.some(w=>norm(body).includes(w))||!title||policy.reject.some(w=>title.includes(w))||(policy.roles.length&&!policy.roles.some(w=>title.includes(w))))return '岗位被筛选或无法核对，请在牛客工作台查看'
      if(/安全验证|请完成验证|滑动验证|请先登录|登录后申请/.test(body))return '需人工验证或登录'
      const failRe=/未投递成功|未申请成功|投递失败|申请失败/
      if(!failRe.test(body)&&/(?:投递成功|申请成功|简历已投递|申请已完成|已投递[·•\-]?等待招聘方处理)/.test(body))return '已投递成功'
@@ -95,7 +130,7 @@
      if(btns.length){(btns[0].closest('button,[role=button]')||btns[0]).click();return '已点投递'}
      return '未找到可投按钮'
     }
-    const run=async st=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:clickNC,args:[st]}).catch(()=>null))?.[0]?.result
+    const run=async st=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:clickNC,args:[st,JSON.parse(JSON.stringify(ncPrefs.policy()))]}).catch(()=>null))?.[0]?.result
     const r1=await run('main')
     if(r1==='已点投递'){
      for(let i=0;i<8;i++){
@@ -120,27 +155,48 @@
  }
  function summary(){
   const c=readConfigFromForm()
-  status([c.query||c.keywords[0]||'未设关键词',c.cities.length+' 个城市','整批最多 '+c.maxApplications+' 次'].join(' · '))
+  status([c.query?'✎ '+c.query:'点击填写求职方向',c.cities.length+' 个城市','整批最多 '+c.maxApplications+' 次'].join(' · '))
  }
  $('cityStop').textContent='停止 BOSS'
+ let launching=false,loaded=false
  const ready=Promise.all([window.bossReady,window.cityReady])
+ ready.then(()=>{loaded=true}).catch(e=>status(e.message))
+ if(!embedded)chrome.storage.session.get('biLaunchStatus').then(({biLaunchStatus:r})=>{
+  if(!r||Date.now()-r.time>120000||launching)return
+  const msg=document.createElement('small')
+  msg.textContent='上次一键投递 · '+(r.text==='等待工作台接收'&&Date.now()-r.time>30000?'工作台未响应，请重新打开扩展':r.text)
+  start.parentElement.after(msg)
+ })
  ready.then(summary)
  $('config-form').addEventListener('input',summary)
  new MutationObserver(summary).observe($('cityCards'),{childList:true})
  document.addEventListener('invalid',()=>{$('prefsFold').open=true},true)
  start.onclick=async()=>{
+  if(launching)return
+  launching=true;start.disabled=true
   try{
-   await ready
    const ch=getChannels()
-   if(!ch.boss&&!ch.nc&&!ch.jobs)throw Error('请至少勾选一个投递渠道')
+   if(ch.sx&&!await chrome.permissions.contains({origins:['https://www.shixiseng.com/*']})){
+    try{await chrome.permissions.request({origins:['https://www.shixiseng.com/*']})}catch{}
+   }
+   if(!loaded)await ready
+   if(!ch.boss&&!ch.nc&&!ch.sx&&!ch.jobs)throw Error('请至少勾选一个投递渠道')
    const cfg=readConfigFromForm()
-   if(ch.boss&&!ch.nc&&!ch.jobs){
+   if(!cfg.query.trim()&&cfg.keywords.length){
+    cfg.query=cfg.keywords[0]
+    const qEl=$('query');if(qEl){qEl.value=cfg.query;qEl.dispatchEvent(new Event('input',{bubbles:true}))}
+   }
+   if(!cfg.query.trim()||!cfg.keywords.length)throw Error('请填写搜索词和职位包含词')
+   cfg.quickCities=cfg.cities.map(code=>cityIndex.get(String(code))?.[1]||cityIndex.get(code)?.[1]||String(code))
+   if(ch.boss&&!ch.nc&&!ch.sx&&!ch.jobs){
     try{window.prepareCityRun()}catch(e){$('prefsFold').open=true;throw e}
     return solo()
    }
+   status('正在连接工作台…')
    await openBoardAndLaunch(cfg,ch)
-   status('已启动所选渠道，请在工作台查看进度')
+   status('请求已发送，请查看各平台进度')
   }catch(e){status(e.message)}
+  finally{launching=false;syncButton()}
  }
  async function update(q){
   start.hidden=!!q?.active
@@ -161,3 +217,4 @@
   }
  }
 })()
+

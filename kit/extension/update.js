@@ -1,0 +1,1 @@
+document.getElementById('biUpdate')?.addEventListener('click',()=>chrome.tabs.create({url:'https://microsoftedge.microsoft.com/addons/detail/eggfpejiinebckpmocjaoegdbnokfgkk'}))

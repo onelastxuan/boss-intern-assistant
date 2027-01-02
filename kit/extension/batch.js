@@ -56,6 +56,7 @@ async function prepareForeign(){
  return {items,p}
 }
 async function runForeign(items){
+ let attempted=false
  let stop=false
  const rows=items.map(i=>({id:i.id,label:i.label,state:'排队中'}))
  const save=async()=>{showBatch(rows);await chrome.storage.local.set({batchReport:rows})}
@@ -65,9 +66,18 @@ async function runForeign(items){
  try{
   await save()
   await runSelectedBatch(items,async item=>{
+   if(attempted){
+    let left=15+Math.floor(Math.random()*11)
+    while(left>0&&!stop){
+     $('batchStatus').textContent='等待 '+left+' 秒后继续下一岗'
+     await new Promise(r=>setTimeout(r,1000));left--
+    }
+    if(stop)return '已停止，未处理'
+   }
+   attempted=true
    $('batchStatus').textContent='正在处理 '+item.label
    return batchAttempt(item)
-  },async(item,state)=>{rows.find(r=>r.id===item.id).state=state;await save()},()=>stop)
+  },async(item,state)=>{if(/验证|频繁|待核实|超时/.test(state))stop=true;rows.find(r=>r.id===item.id).state=state;await save()},()=>stop)
   for(const r of rows)if(r.state==='排队中')r.state='已停止，未处理'
   await save()
   $('batchStatus').textContent=(stop?'已停止':'已结束')+' · 官网确认 '+rows.filter(r=>r.state==='官网已确认').length+' / '+items.length
@@ -133,7 +143,7 @@ action('foreignOpenStep',()=>navigator.locks.request('mainland-batch',{ifAvailab
    row.state=state
    await save()
    if(idx<batch.length-1&&!stop){
-    const delay=5000+Math.floor(Math.random()*3001)
+    const delay=15000+Math.floor(Math.random()*10001)
     $('batchStatus').textContent='外企本批进度 '+opened+'/'+batch.length+'：'+row.label+' · '+state+'（等待 '+(delay/1000).toFixed(1)+' 秒开下一个…）'
     await sleep(delay)
    }

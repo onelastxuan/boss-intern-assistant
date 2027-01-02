@@ -3,8 +3,8 @@ function apiTarget(root){
  if(u.username||u.password||u.hash||u.search||!(u.protocol==='https:'||u.protocol==='http:'&&['localhost','127.0.0.1'].includes(u.hostname)))throw Error('请使用 HTTPS 或本机兼容地址')
  return u.href.replace(/\/+$/,'').replace(/\/chat\/completions$/,'')+'/chat/completions'
 }
-async function askModel(root,key,model,prompt){
- const response=await fetch(apiTarget(root),{method:'POST',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(60000),headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({model,messages:[{role:'user',content:prompt}],stream:false})})
+async function askModel(root,key,model,prompt,timeout=60000){
+ const response=await fetch(apiTarget(root),{method:'POST',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(timeout),headers:{'Content-Type':'application/json',...(key?{Authorization:'Bearer '+key}:{})},body:JSON.stringify({model,messages:[{role:'user',content:prompt}],stream:false})})
  if(!response.ok)throw Error('模型接口 HTTP '+response.status+'，请检查地址、模型名、余额与密钥')
  const text=(await response.json()).choices?.[0]?.message?.content
  if(!text?.trim())throw Error('未返回文本')

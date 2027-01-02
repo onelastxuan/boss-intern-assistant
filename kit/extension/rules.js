@@ -82,8 +82,12 @@ function readPage(doc=document,base=location.href){
   const u=link(a),tags=[...a.querySelectorAll('.job-info-item')].map(e=>e.textContent.trim())
   const idx=tags.findIndex(t=>/[1-7]天\s*\/周/.test(t))
   const city=idx>0?tags[idx-1]:tags.find(t=>/^[\u4e00-\u9fa5]{2,6}$/.test(t)&&!/(投递|简历|在线|转正|应届|实习|经验|工作|居家|学历|本科|硕士|博士|大专|反馈|直达|补贴|薪资|优先|不限)/.test(t))||''
-  const stage=(r.textContent.match(/已上市|不需要融资|D轮及以上|C轮|B轮|A轮|天使轮|战略融资|未融资/)||[''])[0]
-  return [{site:'牛客',applied:/已投递|已申请|已投简历/.test(r.innerText||r.textContent),external:/直达官网|官网投递|跳转官网/.test(r.textContent),id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,stage,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
+  const card=r.textContent.normalize('NFKC')
+  const size=(card.match(/\d+\s*(?:[-~至–—]\s*\d+)?\s*人(?:以上|以下)?/)||[''])[0]
+  const industry=txt(r,'.company-industry,[class*="industry"]')||[...r.querySelectorAll('.company-info-item,.company-tag')].map(t=>t.textContent.trim()).find(t=>/互联网|软件|人工智能|半导体|制造|地产|零售|商贸|传媒|装修|中介|劳务|物流|培训|金融/.test(t))||''
+  const jd=txt(r,'.job-description,.job-desc')
+  const stage=(card.match(/已上市|不需要融资|D轮及以上|C轮|B轮|A轮|天使轮|战略融资|未融资/)||[''])[0]
+  return [{site:'牛客',applied:/已投递|已申请|已投简历/.test(r.innerText||r.textContent),external:/直达官网|官网投递|跳转官网/.test(r.textContent),id:'nc:'+u.pathname,title:txt(a,'.job-name'),city,stage,size,industry,jd,type:idx>=0&&tags.some(t=>/个月/.test(t))?'实习':'',company:txt(r,'.company-name'),degree:tags.find(t=>/本科|硕士|博士|大专/.test(t)),pay:txt(a,'.job-salary'),url:u.href}]
  })
  const sr=host.endsWith('smartrecruiters.com')
  return [...doc.querySelectorAll(sr?'a[href*="jobs.smartrecruiters.com/"]':'a[data-automation-id="jobTitle"],a[href*="/job/"]')].flatMap(a=>{

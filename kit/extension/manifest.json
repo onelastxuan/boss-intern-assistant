@@ -1,9 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "求职工作台 · 国内模型版",
-  "version": "1.2.0",
-  "description": "在华实习与全职岗位、BOSS 沟通、简历邮件与可选模型筛选",
+  "name": "BossIntern · 多平台5秒海投助手",
+  "version": "1.8.8",
+  "description": "BOSS 直聘、牛客、实习僧三站搜岗，筛选后批量沟通与投递，支持简历邮件与可选 AI。5 秒指本地发起搜索，不含加载或投递。",
   "permissions": [
+    "alarms",
     "storage",
     "scripting",
     "activeTab",
@@ -36,7 +37,8 @@
       "js": [
         "sources.js",
         "automatic.js",
-        "next.js"
+        "next.js",
+        "overlay.js"
       ]
     },
     {
@@ -44,16 +46,28 @@
         "https://www.zhipin.com/web/geek/job*"
       ],
       "js": [
+        "boss-store.js",
         "src/shared/selectors.js",
         "src/shared/intern.js",
-        "src/content/content.js"
+        "src/content/content.js",
+        "overlay.js"
       ],
       "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_title": "BOSS直聘自动投递助手",
-    "default_popup": "src/popup/popup.html"
+    "default_title": "BossIntern · 多平台5秒海投助手",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "19": "icons/icon-19.png",
+      "24": "icons/icon-24.png",
+      "32": "icons/icon-32.png",
+      "38": "icons/icon-38.png",
+      "48": "icons/icon-48.png",
+      "64": "icons/icon-64.png",
+      "128": "icons/icon-128.png"
+    }
   },
   "background": {
     "service_worker": "worker.js"
@@ -63,5 +77,15 @@
     "http://127.0.0.1/*",
     "http://localhost/*"
   ],
-  "options_page": "index.html"
+  "options_page": "index.html",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "19": "icons/icon-19.png",
+    "24": "icons/icon-24.png",
+    "32": "icons/icon-32.png",
+    "38": "icons/icon-38.png",
+    "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png"
+  }
 }

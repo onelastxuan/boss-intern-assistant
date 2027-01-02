@@ -1,4 +1,5 @@
 const cvs={
+ algorithm:['算法与大模型',''],quant:['量化研究',''],operations:['运营与增长',''],finance:['金融与投研',''],accounting:['财务与审计',''],design:['设计',''],market:['市场与品牌',''],hardware:['硬件与嵌入式',''],legal:['法务',''],hr:['人力资源',''],
  dev:['AI Agent 开发','AI_Agent_Development_Intern_EN.pdf'],
  product:['AI 产品经理','AI_Product_Management_Intern_EN.pdf'],
  data:['Data Agent 数据智能','Data_Agent_Intern_EN.pdf']
