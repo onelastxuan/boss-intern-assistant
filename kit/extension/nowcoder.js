@@ -1,5 +1,5 @@
 // Runs in an isolated world on a single public job detail page.
-function ncPage(job,submit,confirmDialog=false){
+function ncPage(job,submit,confirmDialog=false,cities=[]){
  const clean=s=>String(s||'').normalize('NFKC').replace(/\s/g,'')
  const stripTag=s=>clean(s).replace(/[（(][^）)]*[）)]/g,'').replace(/\d+[-~～]\d+元\/天/g,'')
  const shown=e=>{
@@ -43,6 +43,10 @@ function ncPage(job,submit,confirmDialog=false){
    diag.fallbackCands=cands.length
   }
   if(resumeDialog){
+   if(/意向城市/.test(resumeDialog.innerText)){
+    const city=globalThis.biChooseNCCity?globalThis.biChooseNCCity(resumeDialog,cities):'意向城市待核对'
+    if(city)return ret(city)
+   }
    diag.resumeDialog={tag:resumeDialog.tagName,cls:String(resumeDialog.className||'').slice(0,60)}
    const dControls=[...resumeDialog.querySelectorAll('button,a,[role=button],span,div')].filter(e=>shown(e)&&e.children.length<4)
    const dMatches=dControls.filter(e=>/^(投递简历|确认投递|立即投递|确认申请|提交申请|确定投递)$/.test(clean(e.innerText)))
@@ -141,8 +145,12 @@ async function ncAttempt(j){
  if(pending[log]||pending[receipt]||pending.done?.includes(j.id)){ncLog('attempt_skip',{id:j.id,reason:'跳过已有记录'});return '跳过已有记录'}
  const t=await chrome.tabs.create({url:j.url,active:false})
  const wait=()=>new Promise(resolve=>setTimeout(resolve,650))
+ let cityReady=false
  const inspect=async (submit,confirmDialog=false)=>{
-  const res=(await chrome.scripting.executeScript({target:{tabId:t.id},func:ncPage,args:[j,submit,confirmDialog]}))[0]?.result
+  if(confirmDialog&&!cityReady){await chrome.scripting.executeScript({target:{tabId:t.id},files:['nc-city.js']});cityReady=true}
+  if(confirmDialog&&ncStopRequested)return {state:'已停止'}
+
+  const res=(await chrome.scripting.executeScript({target:{tabId:t.id},func:ncPage,args:[j,submit,confirmDialog,quickBatch?.quickCities||[$('ncCity').value]]}))[0]?.result
   return res&&typeof res==='object'?res:{state:res,diag:null}
  }
  const close=()=>chrome.tabs.remove(t.id).catch(()=>{})
@@ -186,6 +194,7 @@ async function ncAttempt(j){
    const receiptDeadline=Date.now()+10000
    for(let i=0;i<20&&Date.now()<receiptDeadline;i++){
     await wait()
+    if(ncStopRequested)break
     const r=await inspect(false,!dialogConfirmed).catch(()=>({state:'回执等待中',diag:null}))
     state=r.state;lastDiag=r.diag
     if(state!==prevState||state==='已确认弹窗'||i===0){
@@ -246,6 +255,10 @@ function ncQuickClick(stage,expected){
    box=cands.find(e=>!cands.some(o=>o!==e&&e.contains(o)))
   }
   if(!box)return '无弹窗'
+  if(/意向城市/.test(box.innerText)){
+   const city=globalThis.biChooseNCCity?globalThis.biChooseNCCity(box,expected.cities):'意向城市待核对'
+   if(city)return city
+  }
   const ctrls=[...box.querySelectorAll('button,a,[role=button],span,div')].filter(e=>shown(e)&&e.children.length<4)
   const hits=ctrls.filter(e=>/^(投递简历|确认投递|立即投递|确认申请|提交申请|确定投递)$/.test(clean(e.innerText)))
   const btns=hits.filter(e=>!hits.some(o=>o!==e&&e.contains(o)))
@@ -297,7 +310,7 @@ async function runNCOpenStep(batch,totalAvail){
    ncPicked.delete(j.id);drawNC()
    if(!(await chrome.runtime.sendMessage({type:'BI_DAILY_SLOT',channel:'nc'}).catch(()=>false))){ncStopRequested=true;note.textContent='本平台今日额度已满或计数不可用';break}
    let clickState='已打开'
-   const execStage=async stage=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:ncQuickClick,args:[stage,{id:j.id,title:j.title,company:j.company}]}).catch(()=>null))?.[0]?.result
+   const execStage=async stage=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:ncQuickClick,args:[stage,{id:j.id,title:j.title,company:j.company,cities:[$('ncCity').value]}]}).catch(()=>null))?.[0]?.result
    try{
     for(let w=0;w<15&&!ncStopRequested;w++){
      await sleep(400)
@@ -322,6 +335,7 @@ async function runNCOpenStep(batch,totalAvail){
     }else if(r1==='已点投递'){
      clickState='已自动点投递'
      await chrome.storage.local.set({['log:'+j.id]:{...j,time:Date.now(),state:'牛客待核实'}}).catch(()=>{})
+     await chrome.scripting.executeScript({target:{tabId:tab.id},files:['nc-city.js']})
      let r2='无弹窗'
      for(let w=0;w<10&&!ncStopRequested;w++){
       await sleep(400)
@@ -407,6 +421,6 @@ async function runNCList(list){
   const summary='本轮新投确认 '+confirmed+' · 跳过 '+skipped+' · 需核实 '+(lines.length-confirmed-skipped)+' · 未处理 '+(list.length-lines.length)+(!ncStopRequested&&!halted&&lines.length>=list.length?' · 本批已完成':'')
   ncLog('batch_end',{confirmed,skipped,total:list.length})
   note.textContent=lines.concat(summary).join('\n')
-  return {confirmed,stopped:ncStopRequested||halted}
+  return {confirmed,skipped,uncertain:lines.length-confirmed-skipped,stopped:ncStopRequested||halted}
  }finally{ncRunning=false;drawNC();$('ncStop').disabled=true}
 }

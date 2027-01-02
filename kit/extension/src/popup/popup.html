@@ -35,7 +35,7 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
 </style><link rel="icon" sizes="16x16" href="/icons/icon-16.png"><link rel="icon" sizes="32x32" href="/icons/icon-32.png"></head>
 <body class="compactStart">
   <link rel="stylesheet" href="/studio.css"><header>
-    <h1>BossIntern · 多平台5秒海投助手 1.8.10</h1>
+    <h1>BossIntern · 多平台5秒海投助手 1.8.12</h1>
     <p class="subtitle">登录所选平台，核对站内简历和投递条件</p>
   <div class="help-links"><button id="toggleExtras" type="button" class="guide-open">更多工具</button>
   <a class="ai-prompter" href="https://github.com/onelastxuan/ai-teleprompter" target="_blank" rel="noopener noreferrer" title="在新标签页打开Boss Intern 提词器下载与源码">Boss Intern 提词器</a>
@@ -121,7 +121,7 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
       <details id="webOptions"><summary>BOSS 网页筛选与额度提醒</summary><label>BOSS 网页筛选<select id="bossWebChoice" style="width:100%"></select></label>
       <small id="bossWebInfo"></small>
       <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="autoQuota" style="width:auto">自动关闭剩余沟通次数提醒（仍需发送回执）</label></details>
-      <aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，可选择单页图片简历自动附发。</aside><script defer src="/boss-img.js"></script><script defer src="/ai-judge-ui.js"></script><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">每日独立上限 · BOSS 150 次 · 牛客 100 次 · 实习僧 100 次</summary>以上为插件限制，三站分别按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
+      <aside class="resume-image-tip" style="grid-column:1/-1;flex:1 0 100%;box-sizing:border-box;padding:9px 12px;margin:6px 0;background:#edf5ff;color:#234364;border-radius:12px;font:13px/1.6 system-ui"><b>BOSS 沟通建议</b> · 打招呼后，若聊天窗口允许发图，可选择单页图片简历自动附发。</aside><script defer src="/boss-img.js"></script><script defer src="/ai-judge-ui.js"></script><details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">插件每日上限 · BOSS 120 次 · 牛客 100 次 · 实习僧 200 次</summary>实习僧账号反馈的总上限为 200 次。插件按北京时间每日计数，本轮重置不恢复平台次数。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
 <div class="actions" id="launchDock"><button type="button" class="primary" id="cityRun">⚡ 开始 BOSS 自动投递</button><button type="button" id="cityPause" hidden>暂停 BOSS</button><button type="button" id="cityStop" class="danger" hidden>停止整批</button></div>
       <div class="actions"><button type="button" id="resumeCurrentPage" class="secondary-exp">▶ 在当前页面继续投递</button><button type="button" id="foreignQuickRun" class="secondary-exp">🌐 外企一键投递（实验性）</button></div>
       <div id="cityStatus" role="status" style="white-space:pre-line"></div>
@@ -139,7 +139,7 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
         <label>招聘者活跃度<select id="activityLimit">
           <option value="all">不限</option><option value="0">仅在线</option><option value="1">今日内</option><option value="2">近 3 天</option><option value="3" selected>近 7 天</option>
         </select></label>
-        <label>每日尝试上限<input type="number" id="dailyCap" min="1" max="150" value="150" required></label>
+        <label>每日尝试上限<input type="number" id="dailyCap" min="1" max="120" value="120" required></label>
       </div>
       <label class="unknown"><input type="checkbox" id="skipUnknown"> 筛选时跳过活跃度未知的招聘者</label>
       <p>默认保留未知。预览不占额度，未收到回执的尝试计入待核对。暂停后请保留原职位页。</p>
@@ -230,7 +230,7 @@ body.popupDock #fastArea #openFastSearch{background:#edf5ff;color:#075cbd;border
       <div class="row">
         <label>
           整批沟通上限
-          <input type="number" id="maxApplications" min="1" max="200" value="150" />
+          <input type="number" id="maxApplications" min="1" max="200" value="120" />
         </label>
         <label>
           单个操作间隔 (秒)

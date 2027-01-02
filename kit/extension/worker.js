@@ -151,7 +151,7 @@ importScripts('mail-rules.js','mail-background.js')
   const other=data.biLegacyOther?.date===date?data.biLegacyOther.used:Math.max(0,legacy-old)
   const used=data[key]?.date===date?Math.max(data[key].used,boss?old:0):boss?old:other
   if(!Number.isInteger(used)||used<0)return false
-  if(used>=(boss?150:100))return m.detail===true?'limit':false
+  if(used>=(boss?120:m.channel==='sx'?200:100))return m.detail===true?'limit':false
   await chrome.storage.local.set({biLegacyOther:{date,used:other},[key]:{date,used:used+1}})
   return true
  }).then(reply,()=>reply(false))
@@ -166,7 +166,7 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
     sender.url!==chrome.runtime.getURL('src/popup/popup.html')||sender.frameId>0)return
  navigator.locks.request('bi-open-board',async()=>{
   const {channels,cfg,cap}=m
-  if(!channels||!cfg?.query?.trim()||!cfg.keywords?.length||!(channels.nc||channels.sx))throw Error('缺少平台或搜索条件')
+  if(!channels||!cfg||((channels.boss||channels.sx)&&(!cfg.query?.trim()||!cfg.keywords?.length))||!(channels.nc||channels.sx))throw Error('缺少平台或搜索条件')
   const last=(await chrome.storage.session.get('biLaunchStatus')).biLaunchStatus
   if(last&&Date.now()-last.time<4000)throw Error('刚刚已请求启动，请查看工作台')
   const time=Date.now()
@@ -317,7 +317,7 @@ async function runBossChatImageOnTab(tabId,payload){
 
    // 1) 若当前会话尚无我方消息，动态组合岗位名 + 多套自然变体 + 模拟分段敲字（防同质化粘贴风控）
    const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
-   let deliveredBefore=countDelivered()
+   let textDelivered=false;let deliveredBefore=countDelivered()
    if(!myMsgs.length){
     const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
     const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
@@ -359,13 +359,14 @@ async function runBossChatImageOnTab(tabId,payload){
       await sleep(400)
       if(countDelivered()>deliveredBefore)break
      }
+     textDelivered=countDelivered()>deliveredBefore
      deliveredBefore=countDelivered()
      await sleep(500)
     }
    }
 
    // 2) 发送图片简历
-   if(!p.dataUrl)return {ok:true,via:'text-only'}
+   if(!p.dataUrl)return {ok:textDelivered,via:'text-only'}
    const parts=p.dataUrl.split(','),bin=atob(parts[1]||'')
    const bytes=new Uint8Array(bin.length)
    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
@@ -495,6 +496,13 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
  chrome.storage.session.get('biBossChatRelayLatest').then(async d=>{
   const relay=d.biBossChatRelayLatest
   if(!relay||Date.now()-relay.time>30000)return
+  if(tabId!==relay.sourceTabId&&tab.openerTabId!==relay.sourceTabId)return
+  if(relay.cityToken){
+   const q=(await chrome.storage.session.get('baCityRun')).baCityRun
+   if(!q?.active||q.token!==relay.cityToken||q.status==='正在停止')return
+  }
+  let blocked=false
+  try{
   await chrome.storage.session.remove('biBossChatRelayLatest')
   const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
   const sameTab=!!(relay.sourceTabId&&tabId===relay.sourceTabId)
@@ -507,6 +515,7 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
   })
   await navigator.locks.request('bi-boss-img-send',async()=>{
    const r=await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,tailoredGreeting,selectFriend:false})
+   blocked=/验证|登录|频繁|额度|上限/.test(r?.reason||'')
    await chrome.storage.session.set({biBossChatRelayDone:{company:relay.company,title:relay.title,ok:!!r?.ok,time:Date.now()}}).catch(()=>{})
    if(!sameTab){
     await chrome.tabs.remove(tabId).catch(()=>{})
@@ -522,6 +531,7 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
     daily.confirmed=(Number(daily.confirmed)||0)+1
     await chrome.storage.local.set({[lkey]:{...relay.snap,site:'BOSS',time:Date.now(),state:'已确认沟通'},ba_daily:daily}).catch(()=>{})
    }
+   if(relay.cityToken)return // City queue owns the return and continuation.
    if(relay.returnUrl&&relay.returnUrl.startsWith('https://www.zhipin.com/web/geek/job')&&relay.config&&Number(relay.remaining||0)>0){
     const nextCfg={...relay.config,maxApplications:Number(relay.remaining)}
     await chrome.storage.session.set({['biBossResume:'+tabId]:{url:relay.returnUrl,config:nextCfg,cityToken:relay.cityToken||'',cityUrl:relay.cityUrl||'',time:Date.now()}}).catch(()=>{})
@@ -532,6 +542,19 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
     await chrome.tabs.update(tabId,{url:relay.returnUrl}).catch(()=>{})
    }
   }).catch(()=>{})
+  }finally{
+   if(relay.cityToken&&tabId===relay.sourceTabId){
+    await navigator.locks.request('ba-city-queue',async()=>{
+     const q=(await chrome.storage.session.get('baCityRun')).baCityRun
+     if(!q?.active||q.tab!==tabId||q.token!==relay.cityToken||q.status!=='沟通中')return
+     const current=await chrome.tabs.get(tabId)
+     if(!current.url?.startsWith('https://www.zhipin.com/web/geek/chat'))return
+     const halt=status=>chrome.storage.session.set({baCityRun:{...q,active:false,status}})
+     if(blocked||Date.now()-q.returnAt>=90000)return halt('聊天页需核对，请检查平台提示')
+     await chrome.tabs.update(tabId,{url:q.url}).catch(()=>halt('返回搜索页失败，请核对聊天记录'))
+    })
+   }
+  }
  }).catch(()=>{})
 })
 

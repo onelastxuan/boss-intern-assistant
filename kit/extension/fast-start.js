@@ -129,7 +129,7 @@ const ncPrefs=(()=>{
      const body=clean(document.body.innerText||'')
      const norm=s=>clean(s).toLowerCase().replace(/[·_-]/g,'')
      const title=norm(all('h1,[class*="job-title"],[class*="position-name"]')[0]?.innerText)
-     if(policy.avoid.some(w=>norm(body).includes(w))||!title||policy.reject.some(w=>title.includes(w))||(policy.roles.length&&!policy.roles.some(w=>title.includes(w))))return '岗位被筛选或无法核对，请在牛客工作台查看'
+     if(policy.avoid.some(w=>norm(body).includes(w))||!title||policy.reject.some(w=>title.includes(w)))return '岗位被筛选或无法核对，请在牛客工作台查看'
      if(/安全验证|请完成验证|滑动验证|请先登录|登录后申请/.test(body))return '需人工验证或登录'
      const failRe=/未投递成功|未申请成功|投递失败|申请失败/
      if(!failRe.test(body)&&/(?:投递成功|申请成功|简历已投递|申请已完成|已投递[·•\-]?等待招聘方处理)/.test(body))return '已投递成功'
@@ -137,6 +137,10 @@ const ncPrefs=(()=>{
      if(stage==='dialog'){
       const box=all('[role=dialog],.el-dialog,.ant-modal,.nc-dialog,.modal,[class*="dialog"],[class*="modal"]').find(e=>/选择投递简历/.test(clean(e.innerText)))
       if(!box)return '无弹窗'
+      if(/意向城市/.test(box.innerText)){
+       const city=globalThis.biChooseNCCity?globalThis.biChooseNCCity(box,policy.cities):'意向城市待核对'
+       if(city)return city
+      }
       const hits=[...box.querySelectorAll('button,a,[role=button],span,div')].filter(e=>shown(e)&&e.children.length<4&&/^(投递简历|确认投递|立即投递|确认申请|提交申请|确定投递)$/.test(clean(e.innerText)))
       const btns=hits.filter(e=>!hits.some(o=>o!==e&&e.contains(o)))
       if(btns.length){(btns[0].closest('button,[role=button]')||btns[0]).click();return '已点确认弹窗'}
@@ -149,7 +153,9 @@ const ncPrefs=(()=>{
      if(btns.length){(btns[0].closest('button,[role=button]')||btns[0]).click();return '已点投递'}
      return '未找到可投按钮'
     }
-    const run=async st=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:clickNC,args:[st,JSON.parse(JSON.stringify(ncPrefs.policy()))]}).catch(()=>null))?.[0]?.result
+    await chrome.scripting.executeScript({target:{tabId:tab.id},files:['nc-city.js']})
+    const cities=readConfigFromForm().cities.map(code=>cityIndex.get(String(code))?.[1]||cityIndex.get(code)?.[1]||String(code))
+    const run=async st=>(await chrome.scripting.executeScript({target:{tabId:tab.id},func:clickNC,args:[st,JSON.parse(JSON.stringify({...ncPrefs.policy(),cities}))]}).catch(()=>null))?.[0]?.result
     const r1=await run('main')
     if(r1==='已点投递'){
      for(let i=0;i<8;i++){
@@ -205,7 +211,7 @@ const ncPrefs=(()=>{
     cfg.query=cfg.keywords[0]
     const qEl=$('query');if(qEl){qEl.value=cfg.query;qEl.dispatchEvent(new Event('input',{bubbles:true}))}
    }
-   if(!cfg.query.trim()||!cfg.keywords.length)throw Error('请填写搜索词和职位包含词')
+   if((ch.boss||ch.sx)&&(!cfg.query.trim()||!cfg.keywords.length))throw Error('请填写搜索词和职位包含词')
    cfg.quickCities=cfg.cities.map(code=>cityIndex.get(String(code))?.[1]||cityIndex.get(code)?.[1]||String(code))
    if(ch.boss&&!ch.nc&&!ch.sx&&!ch.jobs){
     try{window.prepareCityRun()}catch(e){$('prefsFold').open=true;throw e}

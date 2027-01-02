@@ -54,7 +54,7 @@ function readConfigFromForm() {
     experience: els.experience.value,
     degree: '', excludeUnfunded:true,
     greeting: els.greeting.value.trim() || DEFAULT_GREETING,
-    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 150)),
+    maxApplications: Math.min(200, Math.max(1, Number(els.maxApplications.value) || 120)),
     minDelayMs: Math.max(1000, (Number(els.minDelay.value) || 3) * 1000),
     maxDelayMs: Math.max(1000, (Number(els.maxDelay.value) || 8) * 1000)
   };
@@ -64,7 +64,7 @@ function writeConfigToForm(config) {
   setCities(config.cities??initialCities);
   document.getElementById('activityLimit').value=config.activityLimit??'3';
   document.getElementById('skipUnknown').checked=config.skipUnknown===true;
-  document.getElementById('dailyCap').value=Math.min(150,config.dailyCap??150);
+  document.getElementById('dailyCap').value=Math.min(120,config.dailyCap??120);
   document.getElementById('query').value=config.query??'';
   els.keywords.value = (config.keywords || []).join(', ');
   els.excludeKeywords.value = (config.excludeKeywords || []).join(', ');
@@ -75,7 +75,7 @@ function writeConfigToForm(config) {
   els.experience.value = config.experience || '';
   els.degree.value = '';
   els.greeting.value = config.greeting || DEFAULT_GREETING;
-  els.maxApplications.value = config.maxApplications || 150;
+  els.maxApplications.value = config.maxApplications || 120;
   els.minDelay.value = (config.minDelayMs || 3000) / 1000;
   els.maxDelay.value = (config.maxDelayMs || 8000) / 1000;
 }
@@ -91,12 +91,12 @@ async function loadSavedConfig() {
   if(!old.rulesVersion){cfg.keywords=old.keywords??(old.query?[old.query]:[]);cfg.query=old.query??''}
   if(!old.directionEdited&&cfg.query==='数据分析'&&!localStorage.getItem('quickMajor')&&JSON.stringify(cfg.keywords)===JSON.stringify(InternRules.defaults.keywords)){cfg.query='';cfg.keywords=[]}
   if(!data.ba_cap_601){
-    cfg.dailyCap=150;
+    cfg.dailyCap=120;
     await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_cap_601:true});
   }
   if(cfg!==old)await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_before_match_517:old});
   if(globalThis.localBossNationwide!==undefined&&!data.ba_personal150){
-    cfg.dailyCap=150;cfg.maxApplications=150
+    cfg.dailyCap=120;cfg.maxApplications=120
     await chrome.storage.local.set({[STORAGE_KEY_CONFIG]:cfg,ba_personal150:true,baCityCap:''})
   }
   writeConfigToForm(cfg);
@@ -226,7 +226,7 @@ async function init() {
       const data=JSON.parse(await src.text()),cfg=data.config;
       if(data.bossPreset!==1||!cfg)throw Error();
       cfg.activityLimit??='3';cfg.skipUnknown??=false;cfg.dailyCap??=100;
-      if(!['all','0','1','2','3'].includes(cfg.activityLimit)||!Number.isInteger(cfg.dailyCap)||cfg.dailyCap<1||cfg.dailyCap>150)throw Error();
+      if(!['all','0','1','2','3'].includes(cfg.activityLimit)||!Number.isInteger(cfg.dailyCap)||cfg.dailyCap<1||cfg.dailyCap>120)throw Error();
       cfg.cities=validCities(cfg.cities===undefined?savedCities:cfg.cities);cfg.degree='';cfg.excludeUnfunded=true;
       for(const [k,v] of Object.entries(readConfigFromForm())){
         if(Array.isArray(v)?!Array.isArray(cfg[k])||cfg[k].some(w=>typeof w!=='string'):typeof cfg[k]!==typeof v)throw Error();

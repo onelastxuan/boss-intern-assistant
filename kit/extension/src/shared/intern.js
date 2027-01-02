@@ -136,6 +136,9 @@ const InternRules = (() => {
     if(record)Object.assign(record,{fitScore:fit.score,fitTier:fit.tier,fitSignals:fit.signals,junkProb:fit.junkProb});
     if(fit.reason)return fit.reason;
     const safeTitle=normalize(stripNegated(job.title));
+    const dataFocus=/(数据分析|数据科学|数据工程|数据开发|数据挖掘|数仓|dataagent|dataanalyst|datascience)/.test(intent);
+    if(dataFocus&&!/财务|行业研究|行研|会计/.test(intent)&&/^(财务|会计|行业研究|行研)(员|助理|实习)/.test(safeTitle)&&!/数据|量化|算法|开发|智能/.test(safeTitle))return '数据方向排除纯财务或行研岗';
+    if(dataFocus&&!wantOps&&!/产品|productmanager|运营|增长|营销|市场/.test(intent)&&/产品经理|产品助理|产品策划|产品实习|运营|营销|广告投放|productmanager/.test(safeTitle))return '数据方向排除产品或运营岗';
     if(!wantOps&&/内容运营|社群运营|助播/.test(safeTitle))return '标注、采集或纯运营';
     const hardSales=/电销|网销|直销|面销|售楼|地推|房产经纪|置业顾问|理财顾问|电话邀约|招生|保险代理|电话销售|陌拜/;
     if(hardSales.test(safeTitle)||duties.test(safeTitle))return '销售、拓客或招聘';
@@ -172,15 +175,7 @@ const InternRules = (() => {
     });
     const bad=hit(cfg.excludeCompanies,company)||hitExclude(cfg.excludeKeywords);
     if(bad)return '排除词 '+bad;
-    const compact=title.replace(/(?:日常|暑期|寒假|暑假|春季|秋季)?实习生?|工程师|方向|岗位/g,'');
-    const preferredAI=/^(商汤科技|商汤|sensetime|商汤科技sensetime)$/.test(company)&&hit([...research,'Agent','智能体'],title);
-    const matches=matchPool.some(w=>{
-      const k=normalize(w);
-      if(!k)return false;
-      if(['ai','bi','rag','hr','ui','ux','ic','bd','pr'].includes(k))return new RegExp('(?:^|[^a-z])'+k+'(?:$|[^a-z])','i').test(String(job.title).normalize('NFKC'))||/chatbi|aigc|aiagent|openai|genai|hrbp/i.test(job.title)&&title.includes(k);
-      return title.includes(k)||compact.includes(k);
-    });
-    if(!matches && !(cfg.previewOnly===true && cfg.keywords?.length===0))return '职位名未命中';
+    // Positive terms contribute to detail scoring only.
     if(!detail)return '';
     if(!detail.description?.trim())return '缺少职位描述';
     const meta=String(detail.companyInfo||'').normalize('NFKC');

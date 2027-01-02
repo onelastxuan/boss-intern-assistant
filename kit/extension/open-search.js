@@ -3,8 +3,12 @@ function boardSearch(){
  b.onclick=async()=>{
   if(b.disabled)return
   b.disabled=true
-  const urls=['https://www.zhipin.com/web/geek/job?jobType=1902','https://www.nowcoder.com/jobs/intern/center','https://www.shixiseng.com/interns?type=intern']
-  const results=await Promise.allSettled(urls.map(url=>chrome.tabs.create({url,active:false})))
+  const word=encodeURIComponent(document.getElementById('ncKeyword')?.value.trim()||(await chrome.storage.local.get('ba_config')).ba_config?.query||'')
+  const urls=['https://www.zhipin.com/web/geek/job?jobType=1902','https://www.nowcoder.com/jobs/intern/center?recruitType=2&search='+word,'https://www.shixiseng.com/interns?type=intern']
+  const results=await Promise.allSettled(urls.map(async url=>{
+
+    return chrome.tabs.create({url,active:false})
+   }))
   out.textContent='已打开 '+results.filter(x=>x.status==='fulfilled').length+'/3 页，请核对登录状态和筛选条件'
   b.disabled=false
  }
@@ -219,7 +223,7 @@ function boardSearch(){
  $('qpWord').append(label)
  $('qpWord').parentNode.prepend($('qpWord'))
  q.placeholder='输入任意职位'
- k.closest('label').firstChild.textContent='职位包含任一词 · 可增删'
+ k.closest('label').firstChild.textContent='岗位偏好词 · BOSS 用于详情评分，实习僧用于筛选'
  k.rows=2
  $('qpTags').append(k.closest('label'))
  panel.append(document.querySelector('.cityHead'),$('cityCards'),$('cityPicker'))
@@ -305,11 +309,14 @@ function boardSearch(){
  draw()
  btn.onclick=async()=>{
   const c=readConfigFromForm(),word=encodeURIComponent(c.query.trim()),chosen=picks()
-  const urls=[InternRules.url(c.cities[0],c.query,c.jobType,window.bossWebFilters),'https://www.nowcoder.com/jobs/intern/center?keyword='+word,'https://www.shixiseng.com/interns?type=intern&keyword='+word+'&page=1'].filter((u,i)=>chosen[i])
+  const urls=[InternRules.url(c.cities[0],c.query,c.jobType,window.bossWebFilters),'https://www.nowcoder.com/jobs/intern/center?recruitType=2&search='+word,'https://www.shixiseng.com/interns?type=intern&keyword='+word+'&page=1'].filter((u,i)=>chosen[i])
   btn.disabled=true
   try{
    await saveConfig(c)
-   const r=await Promise.allSettled(urls.map(url=>chrome.tabs.create({url,active:false})))
+   const r=await Promise.allSettled(urls.map(async url=>{
+
+    return chrome.tabs.create({url,active:false})
+   }))
    out.textContent='已打开 '+r.filter(x=>x.status==='fulfilled').length+'/'+urls.length+' 页，未投递。请核对站内搜索条件。'
   }catch(e){out.textContent=e.message}finally{btn.disabled=false}
  }

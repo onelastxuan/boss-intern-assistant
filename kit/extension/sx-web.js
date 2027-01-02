@@ -238,7 +238,7 @@ function sxSubmit(job,check,approved=null,token=""){
     const result=await submit(j,session).catch(e=>'页面中断 · '+e.message)
     if(result==='投递成功'){success++;await chrome.runtime.sendMessage({type:'BI_CONFIRMED',channel:'sx',id:String(j.id)}).catch(()=>{});window.biUsageConfirmed?.()}
     else if(['已投递','已下线','详情关键词不符','本地已记录'].includes(result))skip++
-    else if(stop||/已停止|验证|登录|额度|限流|频繁|权限|上限|扩展上下文|context invalidated/i.test(result)){msg='暂停 · '+j.company+' · '+result;break}
+    else if(stop||/投递失败|已停止|验证|登录|额度|限流|频繁|权限|上限|扩展上下文|context invalidated/i.test(result)){msg='暂停 · '+j.company+' · '+result;break}
     else pending.push(j.company+' · '+label(j)+' · '+result)
     picked.delete(j.id)
     if(success+skip+pending.length<list.length){
@@ -327,6 +327,20 @@ function sxSubmit(job,check,approved=null,token=""){
  window.sxJoint={
   async prepare(auto,solo=false,popupCfg){
    if(reading||running||(!solo&&preparing))throw Error('实习僧正在运行')
+   if(auto&&!solo&&(popupCfg?.quickCities||!picked.size)){
+    if(!popupCfg)await $('bossFrame').contentWindow?.bossReady
+    const cfg=popupCfg||currentBoss()||(await chrome.storage.local.get('ba_config')).ba_config
+    const prefs=sharedConfig(cfg)
+    const terms=[prefs.word,...(prefs.terms.length?prefs.terms:val('ncRoles').split(/[,，、;；\n]+/))].filter(Boolean)
+    if(!terms.length)throw Error('请先填写搜索词')
+    stop=false
+    const snapshot=filters.map(val)
+    return {list:[],labels:[],run:()=>runDiscoveryRounds('sx',terms,async (word,round,single,cursor)=>{
+     shared={...prefs,word,single,cursor,terms:prefs.terms.length?prefs.terms:[word]}
+     if(!await $('sxRead').onclick(true))throw Error(note.textContent)
+     return {rows:eligible.slice(),more:cursor.more,reason:cursor.reason}
+    },list=>start(list,true),()=>stop||stopJoint||filters.some((id,i)=>val(id)!==snapshot[i]))}
+   }
    const manual=picked.size>0&&!(auto&&popupCfg?.quickCities)
    if(manual)stop=false
    if(!manual){
@@ -351,38 +365,10 @@ function sxSubmit(job,check,approved=null,token=""){
    return {list,labels:list.map(j=>[j.company,label(j),j.city].join(' · ')),run:async()=>{
     if(stop||(!solo&&stopJoint))return
     if(filters.some((id,i)=>val(id)!==snapshot[i]))throw Error('实习僧筛选已改变，请重新启动')
-    let res=await start(list,true)
-    if(!auto||manual||!popupCfg)return res
-    const simplify=w=>String(w||'').replace(/(?:实习生?|工程师|研发|岗位|方向)$/,'').trim()
-    const fallbackShort=['大模型','AI','算法','数据分析','Python','数据开发','产品','后端','前端','运营','商业分析','测试']
-    const usedWords=new Set([String(popupCfg.query||'').trim().toLowerCase()])
-    const nextWords=[]
-    for(const raw of [...(popupCfg.keywords||[]).map(simplify),...fallbackShort]){
-     const w=String(raw||'').trim()
-     if(!w||usedWords.has(w.toLowerCase()))continue
-     usedWords.add(w.toLowerCase())
-     nextWords.push(w)
-     if(nextWords.length>=12)break
-    }
-    for(let round=0;round<12&&!stop&&!(!solo&&stopJoint)&&!res?.stopped;round++){
-     const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
-     const qData=(await chrome.storage.local.get('biQuota_sx')).biQuota_sx
-     if(qData?.date===date&&qData.used>=100)break
-     const nextKw=nextWords[round]
-     if(!nextKw)break
-     note.textContent='实习僧本批完成，今日仍有额度，3 秒后自动换简词「'+nextKw+'」继续投递（'+(round+1)+'/12）…'
-     await sleep(3000)
-     if(stop||(!solo&&stopJoint))break
-     try{
-      const nextPlan=await window.sxJoint.prepare(true,solo,{...popupCfg,query:nextKw})
-      if(!nextPlan?.list?.length){note.textContent='实习僧「'+nextKw+'」暂无未投新岗，自动切换下一个关键词…';continue}
-      res=await start(nextPlan.list,true)
-     }catch{note.textContent='实习僧「'+nextKw+'」无匹配新岗，自动切换下一个关键词…';continue}
-    }
-    return res
+    return start(list,true)
    }}
   },
-  stop(){if(running||reading||preparing)cancel.click()}
+  stop(){stop=true;if(running||reading||preparing)cancel.click()}
  }
  async function bounded(p,stage,ms=12000){
   let timer
@@ -417,6 +403,9 @@ function sxSubmit(job,check,approved=null,token=""){
   }
   const add=cards=>{for(const j of cards)found.set(j.id,{...j,searchWord:query})}
 
+  const deadline=joint===true?searchDeadline():null
+  const cursor=joint===true?shared?.cursor:null
+  if(cursor){cursor.more=false;cursor.reason=''}
   const found=new Map()
   try{
    if(!automatic&&!await sxAccess())throw Error('未授权读取实习僧网页')
@@ -424,7 +413,7 @@ function sxSubmit(job,check,approved=null,token=""){
    const sources=await bounded(chrome.tabs.query({url:base+'*'}),'查找列表')
    const tabs=sources.filter(t=>!query||!t.url||(new URL(t.url).searchParams.get('keyword')||'').toLowerCase()===query)
    const seen=new Set()
-   const recent=tabs.filter(t=>t.id!=null&&!t.discarded&&!t.frozen).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0)).slice(0,5)
+   const recent=cursor?[]:tabs.filter(t=>t.id!=null&&!t.discarded&&!t.frozen).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0)).slice(0,5)
    note.textContent='正在读取 '+recent.length+' 个列表…'
    const results=await Promise.allSettled(recent.map(t=>readPage(t.id,4500)))
    for(const [i,r] of results.entries()){
@@ -442,9 +431,9 @@ function sxSubmit(job,check,approved=null,token=""){
     for(let qi=0;qi<queries.length;qi++){
      const qWord=queries[qi]
      if(found.size>=320)break
-     const maxP=qi===0?20:4
+     const maxP=cursor?5:qi===0?20:4
      const url=new URL(first?.url||base+'?type=intern');if(qWord)url.searchParams.set('keyword',qWord)
-     let page=qWord?0:(Number(url.searchParams.get('page'))||1)-(found.size?0:1)
+     let page=cursor?cursor.offset:qWord?0:(Number(url.searchParams.get('page'))||1)-(found.size?0:1)
      for(let n=0;n<maxP&&found.size<320;n++){
       if(stop||(joint===true&&stopJoint))throw Error('已停止搜索')
       url.searchParams.set('page',String(++page))
@@ -463,29 +452,38 @@ function sxSubmit(job,check,approved=null,token=""){
       }
       expected=url.href
       let cards=[],wokeList=false
-      for(let k=0;k<24;k++){
+      for(let k=0;k<(deadline?64:24);k++){
        await sleep(500)
        if(stop)throw Error('已停止搜索')
-       const t=await chrome.tabs.get(temp.id)
+       const t=await (deadline?deadline.wait(chrome.tabs.get(temp.id)):chrome.tabs.get(temp.id))
        if(t.status!=='complete'){
         if(k>=6&&!wokeList){wokeList=true;await chrome.tabs.update(temp.id,{active:true}).catch(()=>{})}
         continue
        }
+       if(t.url&&!t.url.startsWith(base)&&t.url!=='about:blank')throw Error('页面已跳转，请检查登录或验证')
        if(!t.url||!t.url.startsWith(base))continue
-       cards=await readPage(temp.id)
-       if(cards?.empty){cards=[];break}
+       try{cards=await (deadline?deadline.wait(readPage(temp.id)):readPage(temp.id))}
+       catch(e){if(deadline&&e.message.includes('读取列表超时'))continue;throw e}
+       if(cards?.empty){cards=[];msg='本词已到末页';break}
        if(cards.length)break
        if(k>=6&&!wokeList){wokeList=true;await chrome.tabs.update(temp.id,{active:true}).catch(()=>{})}
+      }
+      if(!cards.length&&!msg)throw Error('列表加载超时，请检查登录及页面状态')
+      if(cursor&&cards.length){
+       const sig=cards.map(j=>j.id).sort().join('|')
+       if(cursor.pages.has(sig)){msg='已遇到重复页';break}
+       cursor.pages.add(sig);cursor.offset=page
       }
       const before=found.size
       for(const j of cards)found.set(j.id,{...j,searchWord:qWord||query})
       seen.add(url.href)
       if(before===found.size){msg=cards.length?'当前词后续页无新增岗位':'后续页面未读取到岗位，请检查末页或登录状态';break}
-      pages++
+      pages++;deadline?.progress()
      }
     }
    }
-  }catch(e){msg=e.message;return false}
+   if(cursor){cursor.more=!msg&&pages>=5;cursor.reason=msg||(!cursor.more?'当前列表已结束':'')}
+  }catch(e){msg=e.message;if(e.code==='BI_SEARCH_IDLE'){if(found.size)return true;throw e}return false}
   finally{
    if(temp)try{if(same((await chrome.tabs.get(temp.id)).url,expected))await chrome.tabs.remove(temp.id)}catch{}
    rows=[...found.values()];reading=false

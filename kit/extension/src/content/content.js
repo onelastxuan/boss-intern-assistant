@@ -278,7 +278,7 @@
     state.paused=false;
     state.activity={};
     let faults=0;
-    const cap=Math.min(150,Math.max(1,Math.floor(Number(config.dailyCap)||150)));
+    const cap=Math.min(120,Math.max(1,Math.floor(Number(config.dailyCap)||120)));
     const daily=InternRules.ledger((await bossStore.get('ba_daily')).ba_daily);
     if(!preview && daily.attempts>=(daily.platformLimit??Infinity))return '已达平台提示的剩余沟通额度';
     if(!preview && daily.attempts>=cap)return '已达今日尝试上限';
@@ -331,6 +331,7 @@
     return explore(async (card,record)=>{
       if(await pausePoint())return '已手动停止';
       if(!preview){
+        if(count>=limit)return '已达到本次尝试上限 '+limit;
         const notice=quotaNotice();
         if(notice){const reason=await handleQuota(notice);if(reason)return reason}
         if(daily.attempts>=(daily.platformLimit??Infinity))return '已达平台提示的剩余沟通额度';
@@ -380,6 +381,7 @@
       if(preview){log('通过 '+id,'success');return}
       if(await pausePoint())return '已手动停止';
       if(!preview){
+        if(count>=limit)return '已达到本次尝试上限 '+limit;
         const notice=quotaNotice();
         if(notice){const reason=await handleQuota(notice);if(reason)return reason}
         if(daily.attempts>=(daily.platformLimit??Infinity))return '已达平台提示的剩余沟通额度';
@@ -388,7 +390,8 @@
       const btn=buttons[0];
       if(/安全验证|验证码|达到上限|操作频繁|操作过于频繁|请求过于频繁|访问频繁|访问过于频繁/.test(document.body.innerText))return '请检查平台提示';
       if(state.stopRequested)return '已手动停止';
-      if(searchIdentity(location.href)!==page||!visible(btn)||detailReason(card,info,config))return '职位详情发生变化';
+      if(searchIdentity(location.href)!==page)return '页面已切换';
+      if(!visible(btn)||detailReason(card,info,config)){skip('职位详情发生变化');return}
       const snap={company:info.company,title:info.title,city:record?.area||'',url:record?.href||'',
        jd:(document.body.innerText.split('职位描述')[1]||'').split(/工作地址|工作地点|职位发布者/)[0].slice(0,1500)}
       const track=step=>typeof bossStore==='undefined'||!bossStore.record?true:bossStore.record(snap,step)
@@ -397,7 +400,9 @@
       attempts.push(id);daily.attempts++;await bossStore.set({[key]:attempts,ba_daily:daily});
       if(state.stopRequested||state.paused||!visible(btn)||detailReason(card,info,config)||searchIdentity(location.href)!==page||btn.innerText.trim()!=='立即沟通'){
         await track('cancel');attempts.pop();daily.attempts--;await bossStore.set({[key]:attempts,ba_daily:daily});
-        return state.stopRequested?'已手动停止':'沟通按钮或职位已变化';
+        if(state.stopRequested)return '已手动停止';
+        if(searchIdentity(location.href)!==page)return '页面已切换';
+        skip('沟通按钮或职位已变化');return;
       }
       count++;state.remaining=limit-count;
       const relayStart=Date.now();
@@ -407,7 +412,7 @@
       let relayed=false;
       const checkRelay=async()=>{
         const r=await chrome.runtime.sendMessage({type:'BI_BOSS_CHECK_RELAY',company:info.company,title:info.title,since:relayStart}).catch(()=>null);
-        if(r?.done){relayed=true;return true}
+        if(r?.done&&r.ok){relayed=true;return true}
         return false;
       };
       const response=await waitFor(async()=>quotaNotice()||sent()||(await checkRelay()),{timeout:22000});
@@ -418,7 +423,17 @@
         if(problem){state.errorCount++;return id+'：'+problem+'，请核实聊天记录'}
         ok=confirmed||await waitFor(async()=>sent()||(await checkRelay()),{timeout:12000});
       }
-      if(!ok){if(record)record.reason='未见回执';state.errorCount++;return id+'：未见确认，请检查聊天记录'}
+      if(!ok){
+        if(record)record.reason='待核对 · 未见回执'
+        state.errorCount++
+        log(id+'：未见确认，保留待核对，不重复联系')
+        if(state.stopRequested)return '已手动停止'
+        if(searchIdentity(location.href)!==page)return '页面已切换'
+        if(/安全验证|请先登录|验证码|达到上限|操作频繁|访问频繁/.test(document.body.innerText))return '请检查平台提示'
+        if(count>=limit)return '已达到本次尝试上限 '+limit
+        for(let ms=randomDelay(config.minDelayMs,config.maxDelayMs);ms>0&&!state.stopRequested;ms-=250)await sleep(Math.min(250,ms))
+        return
+      }
       await track('confirmed');daily.confirmed++;await bossStore.set({ba_daily:daily});
       if(record)record.reason='已确认沟通';state.appliedCount++;log('已确认沟通 '+id+(relayed?'（已接力发图）':''),'success');
       const stay=controls(/^留在此页$/);
@@ -524,7 +539,7 @@
     setTimeout(()=>{pending=false;filterList()},180);
   }
   chrome.runtime.sendMessage({type:'BI_BOSS_CLAIM_RESUME'}).then(async resume=>{
-    if(!resume?.config||state.running)return
+    if(!resume?.config||resume.cityToken||state.running)return
     if(/安全验证|验证码|操作频繁|操作过于频繁|请求过于频繁|访问频繁|访问过于频繁|达到上限|登录后查看/.test(document.body.innerText))return
     state.cityToken=resume.cityToken||''
     state.cityUrl=resume.cityUrl||''
@@ -536,6 +551,11 @@
       await chrome.runtime.sendMessage({type:'BA_CITY_DONE',token:resume.cityToken,count,reason}).catch(()=>{})
     }
   }).catch(()=>{})
+  window.addEventListener('pageshow',async event=>{
+    if(!event.persisted||!state.cityToken)return
+    const q=await chrome.runtime.sendMessage({type:'BA_CITY_RESTORED',token:state.cityToken}).catch(()=>null)
+    if(q?.reload)location.reload()
+  })
   chrome.runtime.sendMessage({type:'BA_CITY_READY'}).then(async job=>{
     if(!job?.token)return
     state.cityToken=job.token;state.cityUrl=job.url||''

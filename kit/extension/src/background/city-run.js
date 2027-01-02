@@ -7,10 +7,10 @@
  const popup=chrome.runtime.getURL('src/popup/popup.html')
  const finish=(q,status)=>save({...q,active:false,status})
  async function open(q){
-  q.token=crypto.randomUUID()
+  q.carried=0;q.returnAt=0; q.token=crypto.randomUUID()
   q.status='加载中'
   q.url=InternRules.url(q.config.cities[q.index],q.config.query,q.config.jobType,q.config.siteFilters)
-  q.limit=Math.min(q.perCity,q.config.maxApplications-q.total)
+  q.limit=Math.min(q.national?q.config.maxApplications:q.perCity,q.config.maxApplications-q.total)
   await save(q)
   try{await chrome.tabs.update(q.tab,{url:q.url})}
   catch{await finish(q,'无法打开城市搜索页')}
@@ -47,7 +47,13 @@
    await finish(q,'已停止');return {ok:true}
   }
   if(!s.tab||s.tab.id!==q.tab||s.frameId!==0)return
+  if(m.type==='BA_CITY_RESTORED')return {reload:q.status==='沟通中'&&q.token===m.token&&matches(q,s.url)&&Date.now()-q.returnAt<90000}
   if(m.type==='BA_CITY_READY'){
+   if(q.status==='沟通中'&&matches(q,s.url)&&Date.now()-q.returnAt<90000){
+    q.status='加载中'
+    q.document=s.documentId
+    if(q.limit===0){await save(q);return handle({type:'BA_CITY_DONE',token:q.token,count:0,reason:'已达到本次尝试上限 0'},s)}
+   }
    if(q.status!=='加载中'||!matches(q,s.url)){await finish(q,'页面已变更，请核对');return}
    q.status='运行中';q.document=s.documentId
    await save(q)
@@ -56,14 +62,21 @@
   if(m.type!=='BA_CITY_DONE'||q.token!==m.token||s.documentId!==q.document)return
   const {count,reason}=m
   if(!Number.isInteger(count)||count<0||count>q.limit)return finish(q,'计数异常，已停止')
-  q.results.push({code:q.config.cities[q.index],count,reason})
-  q.total+=count
+  const settled=(q.carried||0)+count
+  q.results.push({code:q.config.cities[q.index],count:settled,reason})
+  q.total+=settled
   if(q.status==='正在停止'||reason==='已手动停止')return finish(q,'已手动停止')
   if(!matches(q,s.url))return finish(q,'页面条件已变化')
+  if(reason.startsWith('本批已达上限 '))return finish(q,'本批已达上限')
   const normal=['达到探索目标','列表到底或连续 10 次没有新职位','已到滚动次数上限','已确认无职位','已达到本次尝试上限 '+q.limit]
   if(!normal.includes(reason))return finish(q,'已中止 · '+reason)
   if(q.total>=q.config.maxApplications)return finish(q,'已达到整批上限')
-  if(q.index+1===q.config.cities.length)return finish(q,'全部城市已完成')
+  if(q.index+1===q.config.cities.length){
+   if(!q.config.nationwideFallback||q.config.cities.includes('100010000')||reason==='已达到本次尝试上限 '+q.limit)
+    return finish(q,q.national?'全国可用岗位已处理完':'全部城市已完成')
+   q.config.cities.push('100010000')
+   q.national=true
+  }
   q.index++
   await open(q)
  }
@@ -92,6 +105,16 @@
     }
    }
    if(q?.active&&q.tab===id&&!matches(q,change.url)){
+    if(/^https:\/\/www\.zhipin\.com\/web\/geek\/chat(?:[?#/]|$)/.test(change.url)){
+     if(q.status==='沟通中'&&Date.now()-q.returnAt<90000)return
+     const relay=(await store.get('biBossChatRelayLatest')).biBossChatRelayLatest
+     if(q.status==='运行中'&&relay?.sourceTabId===id&&relay.cityToken===q.token&&Date.now()-relay.time<30000&&Number.isInteger(relay.remaining)&&relay.remaining>=0&&relay.remaining<q.limit){
+      q.carried=(q.carried||0)+q.limit-relay.remaining
+      q.limit=relay.remaining;q.returnAt=Date.now();q.status='沟通中'
+      await save(q)
+      return
+     }
+    }
     await chrome.tabs.sendMessage(id,{type:'BA_STOP'}).catch(()=>{})
     await finish(q,'页面跳转，请核对登录、验证或搜索条件')
    }

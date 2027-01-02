@@ -15,14 +15,18 @@
 | 你想怎么用 | 安装入口 | 使用说明 |
 | --- | --- | --- |
 | **Edge 商店版** · 日常求职，直接用浏览器登录 | [从微软安装](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) | [三平台搜岗与确认投递](edge/README.md) |
-| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.10](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.10/BossIntern-v1.8.10.zip) | [解压安装与功能图解](docs/personal.md) |
+| **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.12](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.12/BossIntern-v1.8.12.zip) | [解压安装与功能图解](docs/personal.md) |
 | **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
 
 <!-- edge-source --> Edge 源码版本 **1.7.11**，商店可用版本请查 Edge 扩展管理页。
 
 三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
 
-## 最新版本 1.8.10
+## 最新版本 1.8.12
+
+牛客使用实习广场的公司名或职位名搜索框，分类保持全部职位。可在工作台改词并查看扫描结果。重置本轮统计保留今日累计和去重记录。
+
+## 1.8.10
 
 默认勾选 BOSS、牛客和实习僧。点击平台标签可取消或重新选中，选择会保存在本机。点击「一键投递」只启动已选平台，全部取消后无法启动。
 
