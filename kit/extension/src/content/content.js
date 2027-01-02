@@ -370,7 +370,9 @@
         await track('cancel');attempts.pop();daily.attempts--;await bossStore.set({[key]:attempts,ba_daily:daily});
         return state.stopRequested?'已手动停止':'沟通按钮或职位已变化';
       }
-      count++;state.remaining=limit-count;btn.click();reportProgress();
+      count++;state.remaining=limit-count;
+      await chrome.runtime.sendMessage({type:'BI_BOSS_PREPARE_CHAT',company:info.company,title:info.title,score:record?.fitScore??0,returnUrl:location.href}).catch(()=>{});
+      btn.click();reportProgress();
       const sent=()=>/已向BOSS发送消息|已发送消息|已成功向BOSS发送/.test(document.body.innerText);
       const response=await waitFor(()=>quotaNotice()||sent(),{timeout:8000});
       let ok=response===true;

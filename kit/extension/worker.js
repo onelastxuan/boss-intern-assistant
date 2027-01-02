@@ -172,6 +172,124 @@ chrome.runtime.onMessage.addListener((m,sender,reply)=>{
 })
 
 chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.type==='BI_BOSS_PREPARE_CHAT'&&s.id===chrome.runtime.id&&s.tab?.id){
+  chrome.storage.session.set({biBossChatRelayLatest:{sourceTabId:s.tab.id,company:String(m.company||''),title:String(m.title||''),score:Number(m.score||0),returnUrl:String(m.returnUrl||''),time:Date.now()}}).then(()=>reply({ok:true}),()=>reply({ok:false}))
+  return true
+ }
+})
+
+async function runBossChatImageOnTab(tabId,payload){
+ const [{result}={}]=(await chrome.scripting.executeScript({
+  target:{tabId},
+  args:[payload],
+  func:async(p)=>{
+   const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+   const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase()
+   const wantCo=norm(p.company),wantTitle=norm(p.title)
+   if(p.selectFriend){
+    let items=[]
+    for(let i=0;i<18;i++){
+     items=[...document.querySelectorAll('.friend-content,.geek-item,.user-list li,[role="listitem"]')].filter(e=>e.getClientRects().length)
+     if(items.length)break
+     await sleep(400)
+    }
+    if(items.length){
+     const hit=items.find(e=>{const t=norm(e.innerText);return (wantCo&&t.includes(wantCo))||(wantTitle&&t.includes(wantTitle))})||items[0]
+     hit.click()
+     await sleep(1000)
+    }
+   }else{
+    for(let i=0;i<16;i++){
+     if(document.querySelector('#chat-input,.chat-input,[contenteditable="true"],input[type="file"]'))break
+     await sleep(400)
+    }
+    await sleep(600)
+   }
+   const bodyTxt=document.body.innerText||''
+   if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
+   if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
+
+   // 1) 若当前会话尚无我方消息，先发一句简短招呼
+   const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
+   if(!myMsgs.length){
+    const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
+    const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
+    if(editor&&sendBtn){
+     editor.focus()
+     editor.textContent='您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
+     editor.dispatchEvent(new Event('input',{bubbles:true}))
+     await sleep(350)
+     sendBtn.click()
+     await sleep(800)
+    }
+   }
+
+   // 2) 发送图片简历
+   if(!p.dataUrl)return {ok:true,via:'text-only'}
+   const parts=p.dataUrl.split(','),bin=atob(parts[1]||'')
+   const bytes=new Uint8Array(bin.length)
+   for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
+   const file=new File([bytes],p.name,{type:p.type})
+   const dt=new DataTransfer()
+   dt.items.add(file)
+
+   const findInput=()=>
+    document.querySelector('div[aria-label="发送图片"].btn-sendimg input[type="file"]')||
+    document.querySelector('.btn-sendimg input[type="file"]')||
+    document.querySelector('.message-controls input[type="file"]')||
+    document.querySelector('.chat-controls input[type="file"]')||
+    document.querySelector('.toolbar-btn-content input[type="file"]')||
+    [...document.querySelectorAll('input[type="file"]')].find(el=>{
+     const acc=(el.getAttribute('accept')||'').toLowerCase()
+     return acc.includes('image')||acc.includes('png')||acc.includes('jpg')
+    })||
+    document.querySelector('input[type="file"]')
+
+   let input=findInput(),sentVia=''
+   if(input){
+    input.files=dt.files
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+    input.dispatchEvent(new Event('change',{bubbles:true}))
+    sentVia='file-input'
+   }else{
+    const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
+    if(editor){
+     editor.focus()
+     editor.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}))
+     sentVia='paste'
+    }
+   }
+   if(!sentVia)return {ok:false,reason:'未找到聊天发图控件'}
+
+   await sleep(1200)
+   const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|确认|发送图片|确定)$/.test((e.innerText||'').trim()))
+   if(confirmBtn){confirmBtn.click();await sleep(900)}
+   const after=document.body.innerText||''
+   if(/对方回复后|回复后才可|发送失败|不支持发送图片/.test(after))return {ok:false,reason:'未回复前发图被平台拦截，已跳过'}
+   await sleep(1500)
+   return {ok:true,via:sentVia}
+  }
+ }))||[]
+ return result||{ok:false,reason:'发图脚本无返回'}
+}
+
+chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
+ if(changeInfo.status!=='complete'||!tab?.url?.startsWith('https://www.zhipin.com/web/geek/chat'))return
+ chrome.storage.session.get('biBossChatRelayLatest').then(async d=>{
+  const relay=d.biBossChatRelayLatest
+  if(!relay||Date.now()-relay.time>25000)return
+  await chrome.storage.session.remove('biBossChatRelayLatest')
+  const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
+  if(!cfg?.enabled||!cfg?.dataUrl)return
+  if(cfg.highOnly!==false&&Number(relay.score||0)<80)return
+  await navigator.locks.request('bi-boss-img-send',async()=>{
+   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),selectFriend:false})
+   if(relay.sourceTabId&&tabId!==relay.sourceTabId)await chrome.tabs.remove(tabId).catch(()=>{})
+  }).catch(()=>{})
+ }).catch(()=>{})
+})
+
+chrome.runtime.onMessage.addListener((m,s,reply)=>{
  if(m?.type!=='BI_BOSS_SEND_IMAGE'||s.id!==chrome.runtime.id||s.frameId!==0||!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
  navigator.locks.request('bi-boss-img-send',async()=>{
   const cfg=(await chrome.storage.local.get('biBossResumeImg')).biBossResumeImg
@@ -189,89 +307,8 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
     if(!woke&&Date.now()>deadline-6500){woke=true;await chrome.tabs.update(tab.id,{active:true}).catch(()=>{})}
     await new Promise(r=>setTimeout(r,350))
    }
-   await new Promise(r=>setTimeout(r,1400))
-   const [{result}={}]=(await chrome.scripting.executeScript({
-    target:{tabId:tab.id},
-    args:[{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl)}],
-    func:async(payload)=>{
-     const sleep=ms=>new Promise(r=>setTimeout(r,ms))
-     const norm=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase()
-     const wantCo=norm(payload.company),wantTitle=norm(payload.title)
-     let items=[]
-     for(let i=0;i<18;i++){
-      items=[...document.querySelectorAll('.friend-content,.geek-item,.user-list li,[role="listitem"]')].filter(e=>e.getClientRects().length)
-      if(items.length)break
-      await sleep(400)
-     }
-     if(!items.length)return {ok:false,reason:'未加载到聊天列表'}
-     const hit=items.find(e=>{const t=norm(e.innerText);return (wantCo&&t.includes(wantCo))||(wantTitle&&t.includes(wantTitle))})||items[0]
-     hit.click()
-     await sleep(1100)
-     const bodyTxt=document.body.innerText||''
-     if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
-     if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
-
-     // 若用户已关闭 BOSS 默认打招呼语（当前会话尚无我方消息），自动发一句简短招呼
-     const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
-     if(!myMsgs.length){
-      const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
-      const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
-      if(editor&&sendBtn){
-       editor.focus()
-       editor.textContent='您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
-       editor.dispatchEvent(new Event('input',{bubbles:true}))
-       await sleep(300)
-       sendBtn.click()
-       await sleep(700)
-      }
-     }
-
-     const parts=payload.dataUrl.split(','),bin=atob(parts[1]||'')
-     const bytes=new Uint8Array(bin.length)
-     for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i)
-     const file=new File([bytes],payload.name,{type:payload.type})
-     const dt=new DataTransfer()
-     dt.items.add(file)
-
-     // 通道 1：优先走 BOSS 网页版原生 .btn-sendimg input[type="file"]
-     const findInput=()=>
-      document.querySelector('div[aria-label="发送图片"].btn-sendimg input[type="file"]')||
-      document.querySelector('.btn-sendimg input[type="file"]')||
-      document.querySelector('.toolbar-btn-content input[type="file"]')||
-      [...document.querySelectorAll('input[type="file"]')].find(el=>{
-       const acc=(el.getAttribute('accept')||'').toLowerCase()
-       return acc.includes('image')||acc.includes('png')||acc.includes('jpg')
-      })||
-      document.querySelector('input[type="file"]')
-
-     let input=findInput(),sentVia=''
-     if(input){
-      input.files=dt.files
-      input.dispatchEvent(new Event('input',{bubbles:true}))
-      input.dispatchEvent(new Event('change',{bubbles:true}))
-      sentVia='file-input'
-     }else{
-      // 通道 2：兜底模拟往聊天输入框粘贴图片 (Ctrl+V)
-      const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
-      if(editor){
-       editor.focus()
-       const pasteEv=new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt})
-       editor.dispatchEvent(pasteEv)
-       sentVia='paste'
-      }
-     }
-     if(!sentVia)return {ok:false,reason:'未找到聊天发图控件（可能需对方先回复）'}
-
-     await sleep(1200)
-     const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|确认|发送图片|确定)$/.test((e.innerText||'').trim()))
-     if(confirmBtn){confirmBtn.click();await sleep(900)}
-     const after=document.body.innerText||''
-     if(/对方回复后|回复后才可|发送失败|不支持发送图片/.test(after))return {ok:false,reason:'未回复前发图被平台拦截，已跳过'}
-     await sleep(1600)
-     return {ok:true,via:sentVia}
-    }
-   }))||[]
-   return result||{ok:false,reason:'发图脚本无返回'}
+   await new Promise(r=>setTimeout(r,1200))
+   return await runBossChatImageOnTab(tab.id,{company:String(m.company||''),title:String(m.title||''),name:String(cfg.name||'resume.png'),type:String(cfg.type||'image/png'),dataUrl:String(cfg.dataUrl),selectFriend:true})
   }catch(e){
    return {ok:false,reason:e?.message||'发图异常'}
   }finally{
