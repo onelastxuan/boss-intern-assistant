@@ -1,4 +1,4 @@
-# BossIntern 求职助手 · Edge 1.7.10
+# BossIntern 求职助手 · Edge 1.7.11
 
 [打开网页版](https://onelastxuan.github.io/boss-intern-assistant/) · [Edge 商店原条目](https://microsoftedge.microsoft.com/addons/detail/lfapmngangaldhnghfpbiboninjfhnll) · [隐私政策](PRIVACY.md) · [权限与审核说明](PERMISSIONS.md)
 
@@ -22,3 +22,4 @@
 本目录独立于仓库根目录进阶版。开发调试可在 Edge 扩展页加载解压的 extension 目录，避免同时启用多个版本。打包仅压缩该目录内容，确保 manifest.json 位于 ZIP 根目录。
 
 在 Edge 使用全国、实习、数据分析测试，BOSS 15 岗、牛客 19 岗、实习僧 20 岗，共 54 岗，预选 33 岗、过滤 21 岗。结果随账号与时间变化。本轮只验证到确认界面，未验证真实发送、招聘方收件和回执。
+投递按钮旁的频率提醒可展开查看建议时段。本扩展三站每日合计最多 150 次，按北京时间重置，提交前预占。平台额度更低时按平台提示执行。

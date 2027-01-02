@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BossIntern · 岗位清单</title><link rel="stylesheet" href="style.css"><script src="rules.js"></script><script src="quality.js"></script><script src="cities.js"></script><script defer src="desk.js"></script></head>
 <body><main>
-<header><b>BossIntern</b><small>EDGE　/　1.7.10</small><button id="refresh">读取并筛选</button></header>
+<header><b>BossIntern</b><small>EDGE　/　1.7.11</small><button id="refresh">读取并筛选</button></header>
 <div class="top"><h1>投递工作台</h1><div class="seg"><button id="intern">实习</button><button id="full">全职</button></div></div>
 <nav><a href="https://onelastxuan.github.io/boss-intern-assistant/" target="_blank" rel="noreferrer">网页版 ↗</a><a id="bossLink" target="_blank" rel="noreferrer" href="https://www.zhipin.com/web/geek/job">BOSS 直聘 ↗</a><a target="_blank" rel="noreferrer" href="https://www.nowcoder.com/jobs/intern/center">牛客 ↗</a><a target="_blank" rel="noreferrer" href="https://www.shixiseng.com/interns">实习僧 ↗</a><a style="color:#1671ce;font-size:13px;font-weight:600" href="https://github.com/onelastxuan/boss-intern-assistant/releases/latest" target="_blank" rel="noopener noreferrer">GitHub 最新版 ↗</a></nav>
 <section class="prefs"><div class="top"><h2>岗位偏好</h2><small id="saved"></small><button id="reset">恢复默认</button></div><div class="bar"><label>岗位方向 <select id="role"><option value="auto">自动 · 多专业</option><option value="ai">AI 与算法</option><option value="data">数据分析</option><option value="product">产品经理</option><option value="dev">后端开发</option><option value="finance">金融量化</option><option value="accounting">财务审计</option><option value="people">人力资源</option><option value="design">设计创意</option><option value="edu">教育教研</option><option value="legal">法务合规</option><option value="supply">供应链</option><option value="media">市场与内容</option><option value="engineering">工程制造</option><option value="life">医药与科研</option><option value="any">不限方向</option></select></label>
@@ -28,6 +28,7 @@
 <button id="quick">一键选好本批</button><small> 仅选岗，确认后启动</small><hr><div id="recipients">还没有勾选岗位</div>
 <p>扩展会通过当前登录账号，逐一联系上方勾选岗位的招聘方。BOSS 直聘发送平台默认招呼，招聘方可按站内设置查看个人资料。牛客和实习僧提交站内简历，平台和对应招聘方可能收到姓名、电话、邮箱、教育和经历等简历内容。请先在网站核对简历与隐私设置。</p>
 <label class="grant"><input type="checkbox" id="agree" autocomplete="off" disabled>我同意向所选平台及招聘方共享上述资料，仅用于本批求职，并开启自动沟通或投递。</label>
+<details class="bi-rate-note" style="box-sizing:border-box;flex:1 0 100%;grid-column:1/-1;width:100%;margin:8px 0;padding:9px 12px;background:#fff6e6;color:#694003;border-radius:12px;font:13px/1.6 system-ui"><summary style="cursor:pointer;font-weight:600">三站每日合计上限 150 次 · 分批操作</summary>本扩展按北京时间每日重置。提交前预占，失败或回执不明也占用额度。平台限制更低时以平台为准。<br>可分散到 09:00–10:00、14:00–15:00、17:00–18:00，避免短时间密集操作。遇到限额、验证或异常提示请暂停，核对后再继续。周末也记得休息。</details>
 <div class="actions"><button id="start" disabled>开始本批</button><button id="stop" disabled>撤回授权并停止</button></div>
 <output id="status" role="status"></output>
 <small>请保持本页打开。撤回会停止后续操作，已交给平台的请求无法撤回。每批结束后授权失效。遇到验证、选择简历或回执不明时仅停止对应渠道，请在原页面核实。</small>

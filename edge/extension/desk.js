@@ -306,6 +306,7 @@ function processJob(b,j,id){
      if(reason(j,b.policy))return cancel()
      committing=true;stage('保存待核实记录',6000)
      try{
+      if(!(await chrome.runtime.sendMessage({type:'BI_DAILY_SLOT'}).catch(()=>false))){finish('三站今日总额已满或计数不可用');return}
       await record(j,'待核实')
       if(ended||!live(b))return cancel()
       stage('等待点击反馈',6000);issued=true;port.postMessage({type:'commit'})

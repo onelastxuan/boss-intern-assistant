@@ -18,7 +18,7 @@
 | **BossIntern · 多平台5秒海投助手（自用版）** · Chrome / Edge，邮件、可选 AI 和多渠道工具 | [插件 ZIP · 1.8.0](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.0/BossIntern-v1.8.0.zip) | [解压安装与功能图解](docs/personal.md) |
 | **Windows 客户端** · 独立窗口和登录环境 | [Windows x64 · 1.7.0 预览版](https://github.com/onelastxuan/boss-intern-assistant/releases/download/desktop-v1.7.0-preview/BossIntern-Desktop-1.7.0-win64.zip) | [首次启动、登录与故障排查](docs/desktop.md) |
 
-<!-- edge-source --> Edge 源码版本 **1.7.10**，商店可用版本请查 Edge 扩展管理页。
+<!-- edge-source --> Edge 源码版本 **1.7.11**，商店可用版本请查 Edge 扩展管理页。
 
 三个版本独立更新。请按渠道查看发行记录。不同版本的投递记录可能不互通，同一批岗位请只用一个版本。
 

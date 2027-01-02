@@ -41,3 +41,17 @@ chrome.runtime.onMessage.addListener((msg,s,reply)=>{
 })
 chrome.tabs.onRemoved.addListener(id=>chrome.storage.session.remove('bi178:'+id))
 
+
+;chrome.runtime.onMessage.addListener((m,s,reply)=>{
+ if(m?.type!=='BI_DAILY_SLOT'||s.id!==chrome.runtime.id||s.frameId!==0)return
+ if(s.url!==chrome.runtime.getURL('index.html')&&!s.url?.startsWith('https://www.zhipin.com/web/geek/job'))return
+ navigator.locks.request('bi-three-sites-daily',async()=>{
+  const {biDaily150:x,ba_daily:old}=await chrome.storage.local.get(['biDaily150','ba_daily'])
+  const date=new Date(Date.now()+28800000).toISOString().slice(0,10)
+  const used=Math.max(x?.date===date?x.used:0,old?.date===date?old.attempts:0)
+  if(!Number.isInteger(used)||used<0||used>=150)return false
+  await chrome.storage.local.set({biDaily150:{date,used:used+1}})
+  return true
+ }).then(reply,()=>reply(false))
+ return true
+})

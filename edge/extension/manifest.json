@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BossIntern · 求职助手",
-  "version": "1.7.10",
+  "version": "1.7.11",
   "description": "在 BOSS 直聘、牛客和实习僧标记职位，按你选定并授权的清单批量发起沟通或投递站内简历。",
   "permissions": [
     "storage"
