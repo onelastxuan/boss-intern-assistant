@@ -1,9 +1,9 @@
 
 const ncPrefs=(()=>{
- const defaults={ncPrefer:'京东、滴滴',ncAvoid:'乐有家、樂有家、房产中介、房产经纪',ncRoles:'',ncReject:'房产销售、置业顾问、房产经纪、电话销售、保险销售、地推、外包、劳务派遣'}
+ const defaults={ncPrefer:'',ncAvoid:'乐有家、樂有家、房产中介、房产经纪',ncRoles:'',ncReject:'房产销售、置业顾问、房产经纪、电话销售、保险销售、地推、外包、劳务派遣'}
  const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\s·_-]/g,'')
  const words=s=>s.split(/[,，、;；\n]+/).map(norm).filter(Boolean)
- const read=k=>localStorage.getItem('ncRules_'+k)??defaults[k]
+ const read=k=>{const v=localStorage.getItem('ncRules_'+k);return k==='ncPrefer'&&v==='京东、滴滴'?'':(v??defaults[k])}
  function policy(){
   const [prefer,avoid,roles,reject]=Object.keys(defaults).map(k=>words(read(k)))
   const has=(s,a)=>a.some(w=>s.includes(w))
