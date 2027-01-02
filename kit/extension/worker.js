@@ -176,6 +176,14 @@ chrome.runtime.onMessage.addListener((m,s,reply)=>{
   chrome.storage.session.set({biBossChatRelayLatest:{sourceTabId:s.tab.id,company:String(m.company||''),title:String(m.title||''),score:Number(m.score||0),returnUrl:String(m.returnUrl||''),time:Date.now()}}).then(()=>reply({ok:true}),()=>reply({ok:false}))
   return true
  }
+ if(m?.type==='BI_BOSS_CHECK_RELAY'&&s.id===chrome.runtime.id){
+  chrome.storage.session.get('biBossChatRelayDone').then(d=>{
+   const r=d.biBossChatRelayDone
+   const hit=!!(r&&r.time>=Number(m.since||0)&&r.company===String(m.company||'')&&r.title===String(m.title||''))
+   reply({done:hit,ok:!!r?.ok})
+  },()=>reply({done:false}))
+  return true
+ }
 })
 
 async function runBossChatImageOnTab(tabId,payload){
@@ -356,8 +364,12 @@ chrome.tabs.onUpdated.addListener((tabId,changeInfo,tab)=>{
   const chosen=pickResumeProfile(cfg,relay.title)
   if(!chosen.dataUrl)return
   await navigator.locks.request('bi-boss-img-send',async()=>{
-   await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,selectFriend:false})
-   if(relay.sourceTabId&&tabId!==relay.sourceTabId)await chrome.tabs.remove(tabId).catch(()=>{})
+   const r=await runBossChatImageOnTab(tabId,{company:relay.company,title:relay.title,name:chosen.name,type:chosen.type,dataUrl:chosen.dataUrl,greeting:chosen.greeting,selectFriend:false})
+   await chrome.storage.session.set({biBossChatRelayDone:{company:relay.company,title:relay.title,ok:!!r?.ok,time:Date.now()}}).catch(()=>{})
+   if(relay.sourceTabId&&tabId!==relay.sourceTabId){
+    await chrome.tabs.remove(tabId).catch(()=>{})
+    await chrome.tabs.update(relay.sourceTabId,{active:true}).catch(()=>{})
+   }
   }).catch(()=>{})
  }).catch(()=>{})
 })

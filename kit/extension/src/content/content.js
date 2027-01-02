@@ -371,24 +371,33 @@
         return state.stopRequested?'已手动停止':'沟通按钮或职位已变化';
       }
       count++;state.remaining=limit-count;
+      const relayStart=Date.now();
       await chrome.runtime.sendMessage({type:'BI_BOSS_PREPARE_CHAT',company:info.company,title:info.title,score:record?.fitScore??0,returnUrl:location.href}).catch(()=>{});
       btn.click();reportProgress();
-      const sent=()=>/已向BOSS发送消息|已发送消息|已成功向BOSS发送/.test(document.body.innerText);
-      const response=await waitFor(()=>quotaNotice()||sent(),{timeout:8000});
+      const sent=()=>/已向BOSS发送消息|已发送消息|已成功向BOSS发送/.test(document.body.innerText)||controls(/^继续沟通$|^继续聊$/).length>0;
+      let relayed=false;
+      const checkRelay=async()=>{
+        const r=await chrome.runtime.sendMessage({type:'BI_BOSS_CHECK_RELAY',company:info.company,title:info.title,since:relayStart}).catch(()=>null);
+        if(r?.done){relayed=true;return true}
+        return false;
+      };
+      const response=await waitFor(async()=>quotaNotice()||sent()||(await checkRelay()),{timeout:22000});
       let ok=response===true;
       if(response&&!ok){
         const confirmed=sent();
         const problem=await handleQuota(response);
         if(problem){state.errorCount++;return id+'：'+problem+'，请核实聊天记录'}
-        ok=confirmed||await waitFor(sent,{timeout:8000});
+        ok=confirmed||await waitFor(async()=>sent()||(await checkRelay()),{timeout:12000});
       }
       if(!ok){if(record)record.reason='未见回执';state.errorCount++;return id+'：未见确认，请检查聊天记录'}
       await track('confirmed');daily.confirmed++;await bossStore.set({ba_daily:daily});
-      if(record)record.reason='已确认沟通';state.appliedCount++;log('已确认沟通 '+id,'success');
+      if(record)record.reason='已确认沟通';state.appliedCount++;log('已确认沟通 '+id+(relayed?'（已接力发图）':''),'success');
       const stay=controls(/^留在此页$/);
       if(stay.length>=1){stay[0].click();await sleep(400);}else{log('已确认沟通，弹窗已自动关闭或无留在此页按钮，继续下一岗')}
-      const imgRes=await chrome.runtime.sendMessage({type:'BI_BOSS_SEND_IMAGE',company:info.company,title:info.title,score:record?.fitScore??0}).catch(()=>null);
-      if(imgRes&&!imgRes.skipped){log('图片简历 · '+(imgRes.ok?'已自动附发':(imgRes.reason||'已跳过')),imgRes.ok?'success':'info')}
+      if(!relayed){
+        const imgRes=await chrome.runtime.sendMessage({type:'BI_BOSS_SEND_IMAGE',company:info.company,title:info.title,score:record?.fitScore??0}).catch(()=>null);
+        if(imgRes&&!imgRes.skipped){log('图片简历 · '+(imgRes.ok?'已自动附发':(imgRes.reason||'已跳过')),imgRes.ok?'success':'info')}
+      }
       // stay button handled above
       if(daily.attempts>=(daily.platformLimit??Infinity))return '已达平台提示的剩余沟通额度';
       if(daily.attempts>=cap)return '已达今日尝试上限';
