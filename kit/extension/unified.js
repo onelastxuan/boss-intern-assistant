@@ -283,12 +283,15 @@ async function scanNC(next,auto=false){
  // Use a separate live list, never page through a user's open tab.
  const baseUrl=new URL(existing?.url||base)
  if(baseUrl.origin!=='https://www.nowcoder.com'||baseUrl.pathname.replace(/\/$/,'')!=='/jobs/intern/center')throw Error('请先打开牛客实习广场')
- for(const key of ['page','pageNo','pageNum','pageIndex','currentPage'])baseUrl.searchParams.delete(key)
- const rawTerms=auto&&quickBatch?[quickBatch.query,...(quickBatch.keywords||[])].flatMap(x=>String(x||'').split(/[,，、;；\n]+/)).map(s=>s.trim()).filter(Boolean):[]
- const queries=rawTerms.length?[...new Set(rawTerms)].slice(0,6):[baseUrl.searchParams.get('keyword')||'']
- const firstUrl=new URL(baseUrl.href)
- if(queries[0])firstUrl.searchParams.set('keyword',queries[0])
- const tab=await chrome.tabs.create({url:firstUrl.href,active:false})
+ for(const key of ['page','pageNo','pageNum','pageIndex','currentPage','keyword'])baseUrl.searchParams.delete(key)
+ // 牛客实习广场忽略 URL ?keyword= 参数，直接顺着分页翻页；若带了 careerJob 窄分类且岗位不足，自动切到全部职位继续扫
+ const passUrls=[baseUrl.href]
+ if(auto&&baseUrl.searchParams.has('careerJob')){
+  const allUrl=new URL(baseUrl.href)
+  allUrl.searchParams.delete('careerJob')
+  passUrls.push(allUrl.href)
+ }
+ const tab=await chrome.tabs.create({url:passUrls[0],active:false})
  const analysis={},filtered=new Map(),freshRows=new Map(),unique=new Set(),pagesSeen=new Set()
  const pending=[]
  async function flush(){
@@ -310,39 +313,34 @@ async function scanNC(next,auto=false){
    }
  }
  let pages=0,reason=''
- const maxTotalPages=auto?36:20,maxPerQuery=auto?10:20
+ const maxTotalPages=auto?25:20
  try{
-  for(let qi=0;qi<queries.length;qi++){
+  for(let pi=0;pi<passUrls.length;pi++){
    if(ncStopRequested||auto&&stopJoint)throw Error('已停止')
    if(freshRows.size>=target&&(!auto||pages>=3||[...freshRows.values()].filter(ncPolicy.priority).length>=target||!ncPrefs.read("ncPrefer").trim()))break
    if(pages>=maxTotalPages){reason='自动搜寻已达 '+maxTotalPages+' 页';break}
-   const qWord=queries[qi]
-   if(qi>0){
-    const nextUrl=new URL(baseUrl.href)
-    if(qWord)nextUrl.searchParams.set('keyword',qWord)
-    else nextUrl.searchParams.delete('keyword')
-    await chrome.tabs.update(tab.id,{url:nextUrl.href})
-    await new Promise(r=>setTimeout(r,600))
+   if(pi>0){
+    if(freshRows.size>=15)break
+    await chrome.tabs.update(tab.id,{url:passUrls[pi]})
+    await new Promise(r=>setTimeout(r,700))
    }
    const started=Date.now()
    while((await chrome.tabs.get(tab.id)).status==='loading'&&Date.now()-started<12000)await new Promise(r=>setTimeout(r,250))
    let rows=await readTab(tab)
    if(!rows.length){
-    if(queries.length===1)throw Error('未读到岗位，请检查牛客登录或实习广场')
+    if(pi===passUrls.length-1&&!freshRows.size)throw Error('未读到岗位，请检查牛客登录或实习广场')
     continue
    }
-   let qPages=0
    while(rows.length){
     if(ncStopRequested||auto&&stopJoint)throw Error('已停止')
-    const signature=qWord+'::'+rows.map(j=>identity(j.id)).sort().join('|')
+    const signature=pi+'::'+rows.map(j=>identity(j.id)).sort().join('|')
     if(pagesSeen.has(signature)){reason='已遇到重复页';break}
-    pagesSeen.add(signature);pages++;qPages++
+    pagesSeen.add(signature);pages++
     pending.push(...rows)
     if(!ncUse.checked||analysis.failed||pages%5===0||pending.length+freshRows.size>=target&&pending.filter(j=>ncEligible(j,guard,skip)).length+freshRows.size>=target)await flush()
-    note.textContent='牛客'+(qWord?'「'+qWord+'」':'')+'已查 '+pages+' 页 · 已筛出 '+freshRows.size+' / '+target+' 个未投岗位'+(pending.length?' · 合并筛选中 '+pending.length+' 岗':'')
+    note.textContent='牛客'+(pi>0?'(全部职位)':'')+'已查 '+pages+' 页 · 已筛出 '+freshRows.size+' / '+target+' 个未投岗位'+(pending.length?' · 合并筛选中 '+pending.length+' 岗':'')
     if(freshRows.size>=target&&(!auto||pages>=3||[...freshRows.values()].filter(ncPolicy.priority).length>=target||!ncPrefs.read("ncPrefer").trim()))break
     if(pages>=maxTotalPages){reason='自动搜寻已达 '+maxTotalPages+' 页';break}
-    if(qPages>=maxPerQuery)break
     const moved=await moveList(tab,rows)
     if(!moved?.rows?.length){reason=moved?.note||'无法翻页';break}
     rows=moved.rows

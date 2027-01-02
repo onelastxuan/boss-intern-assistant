@@ -35,7 +35,7 @@ function ncPage(job,submit,confirmDialog=false){
  const okDialogRe=/(?:投递成功|申请成功|简历已投递|申请已完成|已投递[·•\-]?等待招聘方处理)/
  if(dialogs.some(e=>okDialogRe.test(clean(e.innerText)))||(!failRe.test(cleanBody)&&/(?:投递成功.{0,30}(?:已向|提交申请|申请已完成|查看投递记录|返回职位详情)|申请已完成[，,]?无需重复提交|已投递[·•\-]?等待招聘方处理)/.test(cleanBody)))return ret('已确认')
  if(confirmDialog){
-  const safeDialog=e=>/选择投递简历/.test(clean(e.innerText))&&!/安全验证|滑动验证|请先登录|验证码/.test(clean(e.innerText))
+  const safeDialog=e=>/(?:选择投递简历|确认投递|投递简历|预览.{0,12}编辑|\.pdf)/i.test(clean(e.innerText))&&!/安全验证|滑动验证|请先登录|验证码/.test(clean(e.innerText))
   let resumeDialog=dialogs.find(safeDialog)
   if(!resumeDialog&&diag.hasChoiceText){
    const cands=all('div,section,form').filter(e=>e!==document.body&&safeDialog(e)&&/投递简历|确认投递|立即投递|确认申请|提交申请/.test(clean(e.innerText)))
@@ -234,7 +234,7 @@ function ncQuickClick(stage,expected){
  }
  if(stage==='dialog'){
   const dialogs=all('[role=dialog],.el-dialog,.ant-modal,.nc-dialog,.modal,[class*="dialog"],[class*="modal"]')
-  const safe=e=>/选择投递简历/.test(clean(e.innerText))&&!/安全验证|滑动验证|验证码/.test(clean(e.innerText))
+  const safe=e=>/(?:选择投递简历|确认投递|投递简历|预览.{0,12}编辑|\.pdf)/i.test(clean(e.innerText))&&!/安全验证|滑动验证|验证码/.test(clean(e.innerText))
   let box=dialogs.find(safe)
   if(!box&&/选择投递简历/.test(body)){
    const cands=all('div,section,form').filter(e=>e!==document.body&&safe(e)&&/投递简历|确认投递|立即投递|确认申请|提交申请|确定投递/.test(clean(e.innerText)))
