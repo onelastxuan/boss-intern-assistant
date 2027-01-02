@@ -209,16 +209,44 @@ async function runBossChatImageOnTab(tabId,payload){
    if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
    if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
 
-   // 1) 若当前会话尚无我方消息，先发一句简短招呼
+   // 1) 若当前会话尚无我方消息，动态组合岗位名 + 多套自然变体 + 模拟分段敲字（防同质化粘贴风控）
    const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
    if(!myMsgs.length){
     const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
     const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
     if(editor&&sendBtn){
+     const shortTitle=String(p.title||'').replace(/[（(【\[][^）)】\]]*[）)】\]]/g,'').trim().slice(0,14)
+     const shortCo=String(p.company||'').trim().slice(0,12)
+     const raw=(p.greeting||'对贵司该岗位很感兴趣').trim()
+     let finalMsg=''
+     if(/\{岗位\}|\{公司\}/.test(raw)){
+      finalMsg=raw.replace(/\{岗位\}/g,shortTitle||'该岗位').replace(/\{公司\}/g,shortCo||'贵司')
+     }else{
+      const core=raw.replace(/^(?:(?:HR|老师)?您好[！!，,。.\s]*|打扰了[！!，,\s]*)/i,'').replace(/[，,。.\s]*(?:附上(?:我的)?单页简历请您查阅|请您查阅|可发简历吗)[！!。.~～\s]*$/,'').trim()||raw
+      const jobRef=shortTitle?('「'+shortTitle+'」'):'该岗位'
+      const variants=[
+       '您好，看到贵司在招'+jobRef+'，'+core+'，附上单页简历请您查阅！',
+       '打扰了！对贵司'+jobRef+'方向很感兴趣，'+core+'，先发您一份单页简历方便过目~',
+       'HR您好，关注到贵司的'+jobRef+'机会，'+core+'，简历图发在下方请您看看。',
+       '您好！'+core+'，和贵司'+jobRef+'挺契合的，附上简历图供您参考！',
+       '老师您好，想应聘贵司'+jobRef+'，'+core+'，单页简历已附在下面，期待交流~'
+      ]
+      finalMsg=variants[Math.floor(Math.random()*variants.length)]
+     }
      editor.focus()
-     editor.textContent=p.greeting||'您好，对贵司该岗位很感兴趣，附上单页简历请您查阅！'
-     editor.dispatchEvent(new Event('input',{bubbles:true}))
-     await sleep(350)
+     editor.textContent=''
+     for(let pos=0;pos<finalMsg.length;){
+      const step=2+Math.floor(Math.random()*3)
+      const chunk=finalMsg.slice(pos,pos+step)
+      pos+=step
+      const okExec=document.execCommand&&document.execCommand('insertText',false,chunk)
+      if(!okExec){
+       editor.textContent+=chunk
+       editor.dispatchEvent(new InputEvent('input',{bubbles:true,data:chunk,inputType:'insertText'}))
+      }
+      await sleep(45+Math.floor(Math.random()*65))
+     }
+     await sleep(280+Math.floor(Math.random()*240))
      sendBtn.click()
      await sleep(800)
     }
