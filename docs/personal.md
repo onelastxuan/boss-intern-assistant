@@ -2,7 +2,7 @@
 
 「三站搜实习」会并行打开 BOSS 直聘、牛客和实习僧列表。5 秒仅指本地测试中的开页启动时间，不含加载、筛选、沟通或投递。弹窗和工作台都有网页版及 GitHub 最新版入口。
 
-[返回版本选择](../README.md) · [下载插件 1.8.3](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.3/BossIntern-v1.8.3.zip) · [发布记录](https://github.com/onelastxuan/boss-intern-assistant/releases/tag/v1.8.3)
+[返回版本选择](../README.md) · [下载插件 1.8.4](https://github.com/onelastxuan/boss-intern-assistant/releases/download/v1.8.4/BossIntern-v1.8.4.zip) · [发布记录](https://github.com/onelastxuan/boss-intern-assistant/releases/tag/v1.8.4)
 
 这里的自用版指公开的进阶插件。使用自己的招聘网站账号和配置。以下图解涵盖配套工具，具体以下载包为准。网页联动请看 [Edge 商店版](../edge/README.md)。
 
