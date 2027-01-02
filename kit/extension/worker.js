@@ -196,21 +196,26 @@ async function runBossChatImageOnTab(tabId,payload){
     if(items.length){
      const hit=items.find(e=>{const t=norm(e.innerText);return (wantCo&&t.includes(wantCo))||(wantTitle&&t.includes(wantTitle))})||items[0]
      hit.click()
-     await sleep(1000)
+     await sleep(1500)
     }
    }else{
-    for(let i=0;i<16;i++){
-     if(document.querySelector('#chat-input,.chat-input,[contenteditable="true"],input[type="file"]'))break
+    // 等待左侧列表与输入框均渲染完成，并留足 2.5s 让 BOSS WebSocket 长连接完成握手
+    for(let i=0;i<20;i++){
+     const hasList=document.querySelector('.friend-content,.geek-item')
+     const hasEditor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
+     if(hasList&&hasEditor)break
      await sleep(400)
     }
-    await sleep(600)
+    await sleep(2500)
    }
+   const countDelivered=()=>[...document.querySelectorAll('.chat-conversation,.message-content,.chat-message')].map(e=>e.innerText||'').join('\n').match(/送达|已读/g)?.length||0
    const bodyTxt=document.body.innerText||''
    if(/安全验证|请完成验证|验证码|操作频繁/.test(bodyTxt))return {ok:false,reason:'聊天页触发验证，已跳过'}
    if(/对方回复后|回复后才可|暂不支持发送图片/.test(bodyTxt))return {ok:false,reason:'平台限制未回复前发图，已跳过'}
 
    // 1) 若当前会话尚无我方消息，动态组合岗位名 + 多套自然变体 + 模拟分段敲字（防同质化粘贴风控）
    const myMsgs=document.querySelectorAll('.item-myself,.message-item.self,.chat-message .item-myself')
+   let deliveredBefore=countDelivered()
    if(!myMsgs.length){
     const editor=document.querySelector('#chat-input,.chat-input,[contenteditable="true"]')
     const sendBtn=[...document.querySelectorAll('button,.btn-send,[type="send"]')].find(e=>e.getClientRects().length&&/^发送$/.test((e.innerText||'').trim()))
@@ -246,9 +251,15 @@ async function runBossChatImageOnTab(tabId,payload){
       }
       await sleep(45+Math.floor(Math.random()*65))
      }
-     await sleep(280+Math.floor(Math.random()*240))
+     await sleep(300+Math.floor(Math.random()*250))
      sendBtn.click()
-     await sleep(800)
+     // 等待文字消息真正变成「送达」（最多等 6 秒，确保 WebSocket 已通）
+     for(let w=0;w<15;w++){
+      await sleep(400)
+      if(countDelivered()>deliveredBefore)break
+     }
+     deliveredBefore=countDelivered()
+     await sleep(500)
     }
    }
 
@@ -291,11 +302,17 @@ async function runBossChatImageOnTab(tabId,payload){
 
    await sleep(1200)
    const confirmBtn=[...document.querySelectorAll('button,.btn,[role="button"]')].find(e=>e.getClientRects().length&&/^(确认发送|确认|发送图片|确定)$/.test((e.innerText||'').trim()))
-   if(confirmBtn){confirmBtn.click();await sleep(900)}
+   if(confirmBtn){confirmBtn.click();await sleep(800)}
    const after=document.body.innerText||''
    if(/对方回复后|回复后才可|发送失败|不支持发送图片/.test(after))return {ok:false,reason:'未回复前发图被平台拦截，已跳过'}
-   await sleep(1500)
-   return {ok:true,via:sentVia}
+   // 等待图片消息真正变成「送达」（最多等 8 秒），绝不在转圈中提前关闭标签页
+   let imgDelivered=false
+   for(let w=0;w<20;w++){
+    await sleep(400)
+    if(countDelivered()>deliveredBefore){imgDelivered=true;break}
+   }
+   await sleep(600)
+   return {ok:imgDelivered,via:sentVia,reason:imgDelivered?'':'图片上传未在8秒内收到送达回执'}
   }
  }))||[]
  return result||{ok:false,reason:'发图脚本无返回'}
